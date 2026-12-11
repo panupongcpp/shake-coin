@@ -85,12 +85,12 @@
 <div class="app">
   <header>
     <h1>🪙 Shake Coin</h1>
-    <div class="sub">30 seconds · shake or tap · each = <span id="rate"></span> coin</div>
+    <div class="sub" id="rule"></div>
   </header>
 
   <div class="stats">
     <div class="stat"><div class="label">Coins</div><div class="value" id="coins">0.00</div></div>
-    <div class="stat"><div class="label">Time</div><div class="value" id="timer">30</div></div>
+    <div class="stat"><div class="label">Time</div><div class="value" id="timer">20</div></div>
   </div>
   <div class="bar"><div id="fill"></div></div>
   <div id="progress"></div>
@@ -102,7 +102,7 @@
     <button class="hand right" id="btnR" disabled><span class="emoji">🫱</span>RIGHT</button>
   </div>
 
-  <button id="start">▶ Start (30s)</button>
+  <button id="start">▶ Start</button>
   <button id="enable">Enable phone shake</button>
   <div class="hint" id="hint">Max reward is 1 coin per round.</div>
 </div>
@@ -121,16 +121,18 @@
 // ---- Config ----
 const COIN_PER_ACTION = 0.01;
 const MAX_COINS       = 1.00;   // hard cap per round: reaching it = 1 coin reward
-const ROUND_SECONDS   = 30;
+const ROUND_SECONDS   = 20;
 const SHAKE_THRESHOLD = 14;     // lower = more sensitive
 const SHAKE_GAP_MS    = 250;    // min gap between counted shakes
 // ----------------
 
 const $ = id => document.getElementById(id);
-$('rate').textContent = COIN_PER_ACTION;
+
 
 let coins = 0, timeLeft = ROUND_SECONDS, running = false, timerId = null, lastShake = 0, sensorOn = false;
 const maxActions = Math.round(MAX_COINS / COIN_PER_ACTION);
+$('rule').innerHTML = `Tap / shake <b>${maxActions} times</b> in <b>${ROUND_SECONDS}s</b> to win <b>${MAX_COINS} coin</b>`;
+$('start').textContent = `▶ Start (${ROUND_SECONDS}s)`;
 
 function render() {
   $('coins').textContent = coins.toFixed(2);
