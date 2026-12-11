@@ -62,6 +62,10 @@
   .hand:active, .hand.down { transform:translateY(5px); box-shadow:0 1px 0 var(--gold3), 0 4px 10px rgba(0,0,0,.25); }
   .hand:disabled { filter:grayscale(.6) opacity(.55); cursor:not-allowed; }
   .hand.left .emoji { transform:scaleX(-1); }
+  .hand.target { background:linear-gradient(180deg,#8cf5a6,#22c55e); color:#06431d; box-shadow:0 6px 0 #138a3c, 0 0 28px rgba(34,197,94,.9); }
+  .hand.wrong { background:linear-gradient(180deg,#ff8a8a,#e11d1d); color:#fff; box-shadow:0 6px 0 #8f1010, 0 0 28px rgba(225,29,29,.9); animation:buzz .25s; }
+  @keyframes buzz { 0%,100%{translate:0} 25%{translate:-6px} 75%{translate:6px} }
+  .float.neg { color:#ffb3b3; }
 
   #enable, #start, #again {
     width:100%; border:0; border-radius:16px; padding:15px; font-size:17px; font-weight:800; cursor:pointer;
@@ -131,7 +135,13 @@ const $ = id => document.getElementById(id);
 
 let coins = 0, timeLeft = ROUND_SECONDS, running = false, timerId = null, lastShake = 0, sensorOn = false;
 const maxActions = Math.round(MAX_COINS / COIN_PER_ACTION);
-$('rule').innerHTML = `Tap / shake <b>${maxActions} times</b> in <b>${ROUND_SECONDS}s</b> to win <b>${MAX_COINS} coin</b>`;
+$('rule').innerHTML = `Tap the <b style="color:#8cf5a6">GREEN</b> hand <b>${maxActions} times</b> in <b>${ROUND_SECONDS}s</b> to win <b>${MAX_COINS} coin</b><br>Wrong hand = <b>-${COIN_PER_ACTION} coin</b>`;
+let target = 'L';
+function setTarget() {
+  target = Math.random() < 0.5 ? 'L' : 'R';
+  $('btnL').classList.toggle('target', running && target === 'L');
+  $('btnR').classList.toggle('target', running && target === 'R');
+}
 $('start').textContent = `▶ Start (${ROUND_SECONDS}s)`;
 
 function render() {
@@ -142,23 +152,35 @@ function render() {
   $('timer').classList.toggle('low', running && timeLeft <= 5);
 }
 
-function earn(x, y) {
+// side: 'L' | 'R' | undefined (shake = always counts as a hit on the green hand)
+function press(side) {
   if (!running) return;
-  coins = Math.min(MAX_COINS, Math.round((coins + COIN_PER_ACTION) * 100) / 100);
+  const ok = !side || side === target;
+  const delta = ok ? COIN_PER_ACTION : -COIN_PER_ACTION;
+  coins = Math.min(MAX_COINS, Math.max(0, Math.round((coins + delta) * 100) / 100));
   const c = $('coin'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
-  const f = document.createElement('div'); f.className = 'float'; f.textContent = '+' + COIN_PER_ACTION;
+  const f = document.createElement('div'); f.className = 'float' + (ok ? '' : ' neg');
+  f.textContent = (ok ? '+' : '-') + COIN_PER_ACTION;
   f.style.left = (40 + Math.random() * 50) + '%'; f.style.top = '40%';
   $('stage').appendChild(f); setTimeout(() => f.remove(), 800);
-  if (navigator.vibrate) navigator.vibrate(15);
+  if (!ok) {
+    const b = $(side === 'L' ? 'btnL' : 'btnR');
+    b.classList.remove('target'); b.classList.add('wrong');
+    setTimeout(() => b.classList.remove('wrong'), 250);
+  }
+  if (navigator.vibrate) navigator.vibrate(ok ? 15 : [60, 40, 60]);
   render();
-  if (coins >= MAX_COINS) endRound();
+  if (coins >= MAX_COINS) { endRound(); return; }
+  if (ok) setTarget();
+  else setTimeout(() => { if (running) setTarget(); }, 260);
 }
 
 function startRound() {
   coins = 0; timeLeft = ROUND_SECONDS; running = true;
   $('start').style.display = 'none';
   $('btnL').disabled = $('btnR').disabled = false;
-  $('hint').textContent = 'Go! Tap LEFT / RIGHT or shake your phone.';
+  $('hint').textContent = 'Tap the green hand! (Shake also counts as a hit)';
+  setTarget();
   render();
   timerId = setInterval(() => { timeLeft--; render(); if (timeLeft <= 0) endRound(); }, 1000);
 }
@@ -169,6 +191,7 @@ function endRound() {
   if (!running) return;
   running = false; clearInterval(timerId);
   $('btnL').disabled = $('btnR').disabled = true;
+  $('btnL').classList.remove('target', 'wrong'); $('btnR').classList.remove('target', 'wrong');
   const won = coins >= MAX_COINS - 1e-9;
   $('ovTitle').textContent = won ? '🎉 You got it!' : "⏱ Time's up!";
   $('ovCoins').textContent = coins.toFixed(2) + ' coins';
@@ -188,15 +211,15 @@ function reset() {
 }
 
 // Buttons (pointerdown = instant response, supports multi-touch for both hands)
-for (const [id] of [['btnL'], ['btnR']]) {
+for (const [id, side] of [['btnL', 'L'], ['btnR', 'R']]) {
   const b = $(id);
-  b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('down'); earn(); });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('down'); press(side); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => b.classList.remove('down'));
 }
 document.addEventListener('keydown', e => {
   if (e.repeat) return;
-  if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') earn();
-  if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'l') earn();
+  if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') press('L');
+  if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'l') press('R');
 });
 
 // Shake
@@ -204,7 +227,7 @@ function onMotion(e) {
   const a = e.accelerationIncludingGravity; if (!a) return;
   const mag = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
   const now = Date.now();
-  if (Math.abs(mag - 9.8) > SHAKE_THRESHOLD - 9.8 + 4 && now - lastShake > SHAKE_GAP_MS) { lastShake = now; earn(); }
+  if (Math.abs(mag - 9.8) > SHAKE_THRESHOLD - 9.8 + 4 && now - lastShake > SHAKE_GAP_MS) { lastShake = now; press(); }
 }
 $('enable').onclick = async () => {
   if (!window.DeviceMotionEvent) { $('hint').textContent = 'No motion sensor — use the buttons.'; return; }
