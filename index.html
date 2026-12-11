@@ -107,7 +107,7 @@
   </div>
 
   <button id="start">▶ Start</button>
-  <button id="enable">Enable phone shake</button>
+  <button id="enable">Enable phone tilt</button>
   <div class="hint" id="hint">Max reward is 1 coin per round.</div>
 </div>
 
@@ -126,8 +126,8 @@
 const COIN_PER_ACTION = 0.02;
 const MAX_COINS       = 1.00;   // hard cap per round: reaching it = 1 coin reward
 const ROUND_SECONDS   = 30;
-const SHAKE_THRESHOLD = 14;     // lower = more sensitive
-const SHAKE_GAP_MS    = 250;    // min gap between counted shakes
+const TILT_DEG        = 25;     // tilt angle that counts as a left/right tilt
+const TILT_RESET_DEG  = 10;     // return to within this angle before the next tilt counts
 // ----------------
 
 const $ = id => document.getElementById(id);
@@ -135,7 +135,7 @@ const $ = id => document.getElementById(id);
 
 let coins = 0, timeLeft = ROUND_SECONDS, running = false, timerId = null, lastShake = 0, sensorOn = false;
 const maxActions = Math.round(MAX_COINS / COIN_PER_ACTION);
-$('rule').innerHTML = `Tap the <b style="color:#8cf5a6">GREEN</b> hand <b>${maxActions} times</b> in <b>${ROUND_SECONDS}s</b> to win <b>${MAX_COINS} coin</b><br>Wrong hand = <b>-${COIN_PER_ACTION} coin</b>`;
+$('rule').innerHTML = `Tap or tilt to the <b style="color:#8cf5a6">GREEN</b> hand <b>${maxActions} times</b> in <b>${ROUND_SECONDS}s</b> to win <b>${MAX_COINS} coin</b><br>Wrong hand = <b>-${COIN_PER_ACTION} coin</b>`;
 let target = 'L';
 function setTarget() {
   target = Math.random() < 0.5 ? 'L' : 'R';
@@ -152,7 +152,7 @@ function render() {
   $('timer').classList.toggle('low', running && timeLeft <= 5);
 }
 
-// side: 'L' | 'R' | undefined (shake = always counts as a hit on the green hand)
+// side: 'L' | 'R' (tap or tilt)
 function press(side) {
   if (!running) return;
   const ok = !side || side === target;
@@ -179,7 +179,7 @@ function startRound() {
   coins = 0; timeLeft = ROUND_SECONDS; running = true;
   $('start').style.display = 'none';
   $('btnL').disabled = $('btnR').disabled = false;
-  $('hint').textContent = 'Tap the green hand! (Shake also counts as a hit)';
+  $('hint').textContent = 'Tap or tilt your phone toward the green hand!';
   setTarget();
   render();
   timerId = setInterval(() => { timeLeft--; render(); if (timeLeft <= 0) endRound(); }, 1000);
@@ -222,21 +222,21 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'l') press('R');
 });
 
-// Shake
-function onMotion(e) {
-  const a = e.accelerationIncludingGravity; if (!a) return;
-  const mag = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
-  const now = Date.now();
-  if (Math.abs(mag - 9.8) > SHAKE_THRESHOLD - 9.8 + 4 && now - lastShake > SHAKE_GAP_MS) { lastShake = now; press(); }
+// Tilt: tilt the phone toward the green side. Must return to level before the next tilt counts.
+let tiltArmed = true;
+function onTilt(e) {
+  const g = e.gamma; if (g == null) return;           // left/right tilt in degrees (portrait)
+  if (tiltArmed && Math.abs(g) > TILT_DEG) { tiltArmed = false; press(g < 0 ? 'L' : 'R'); }
+  else if (!tiltArmed && Math.abs(g) < TILT_RESET_DEG) tiltArmed = true;
 }
 $('enable').onclick = async () => {
-  if (!window.DeviceMotionEvent) { $('hint').textContent = 'No motion sensor — use the buttons.'; return; }
+  if (!window.DeviceOrientationEvent) { $('hint').textContent = 'No tilt sensor — use the buttons.'; return; }
   try {
-    if (typeof DeviceMotionEvent.requestPermission === 'function') {
-      if (await DeviceMotionEvent.requestPermission() !== 'granted') { $('hint').textContent = 'Permission denied.'; return; }
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      if (await DeviceOrientationEvent.requestPermission() !== 'granted') { $('hint').textContent = 'Permission denied.'; return; }
     }
-    window.addEventListener('devicemotion', onMotion);
-    sensorOn = true; $('enable').style.display = 'none'; $('hint').textContent = 'Shake enabled ✔';
+    window.addEventListener('deviceorientation', onTilt);
+    sensorOn = true; $('enable').style.display = 'none'; $('hint').textContent = 'Tilt enabled ✔';
   } catch (err) { $('hint').textContent = 'Could not enable sensor (needs HTTPS).'; }
 };
 $('start').onclick = startRound;
