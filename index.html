@@ -2,118 +2,220 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Shake Coin</title>
 <style>
-  :root { --bg:#fff7ed; --card:#fff; --ink:#1f2937; --muted:#6b7280; --accent:#ee4d2d; --gold:#f5b301; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#111827; --card:#1f2937; --ink:#f9fafb; --muted:#9ca3af; } }
-  * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font-family:system-ui,sans-serif;
-         display:flex; align-items:center; justify-content:center; padding:16px; }
-  .card { background:var(--card); border-radius:20px; padding:24px; width:100%; max-width:400px; text-align:center;
-          box-shadow:0 8px 30px rgba(0,0,0,.12); }
-  h1 { margin:0 0 4px; font-size:24px; }
-  .sub { color:var(--muted); font-size:14px; margin-bottom:16px; }
-  #coin { font-size:96px; line-height:1; display:inline-block; user-select:none; }
-  .shake { animation: shake .35s; }
-  @keyframes shake { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-18deg) scale(1.1)} 75%{transform:rotate(18deg) scale(1.1)} }
-  #balance { font-size:40px; font-weight:700; color:var(--gold); margin:8px 0; }
-  .bar { height:12px; background:rgba(128,128,128,.25); border-radius:6px; overflow:hidden; margin:12px 0 4px; }
-  #fill { height:100%; width:0; background:var(--accent); transition:width .3s; }
-  .small { font-size:13px; color:var(--muted); }
-  button { width:100%; margin-top:12px; padding:14px; border:0; border-radius:12px; font-size:16px; font-weight:600;
-           background:var(--accent); color:#fff; cursor:pointer; }
-  button:disabled { opacity:.4; cursor:not-allowed; }
-  button.alt { background:transparent; color:var(--muted); border:1px solid var(--muted); font-weight:500; }
-  #msg { min-height:20px; margin-top:10px; font-size:14px; }
-  #reward { display:none; margin-top:12px; padding:12px; border:2px dashed var(--gold); border-radius:12px; }
-  #reward b { font-size:20px; letter-spacing:2px; }
+  :root {
+    --bg1:#ff7a45; --bg2:#ee4d2d; --bg3:#b8260e;
+    --card:rgba(255,255,255,.14); --line:rgba(255,255,255,.28);
+    --gold1:#ffe27a; --gold2:#f5b301; --gold3:#c98a00;
+    --ink:#fff;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  html,body { height:100%; margin:0; }
+  body {
+    color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:radial-gradient(120% 90% at 50% 0%, var(--bg1), var(--bg2) 55%, var(--bg3));
+    display:flex; justify-content:center; overflow:hidden; user-select:none; -webkit-user-select:none;
+  }
+  .app { width:100%; max-width:440px; height:100%; display:flex; flex-direction:column;
+         padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom)); gap:14px; }
+
+  header { text-align:center; }
+  h1 { margin:0; font-size:26px; letter-spacing:.5px; }
+  .sub { font-size:13px; opacity:.85; margin-top:2px; }
+
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:10px 12px;
+          text-align:center; backdrop-filter:blur(6px); }
+  .stat .label { font-size:11px; text-transform:uppercase; letter-spacing:1px; opacity:.8; }
+  .stat .value { font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; }
+  #coins { color:var(--gold1); }
+  #timer.low { color:#fff; animation:pulse .5s infinite alternate; }
+  @keyframes pulse { to { transform:scale(1.15); } }
+
+  .bar { height:14px; border-radius:8px; background:rgba(0,0,0,.25); overflow:hidden; border:1px solid var(--line); }
+  #fill { height:100%; width:0; background:linear-gradient(90deg,var(--gold2),var(--gold1)); transition:width .15s; }
+  #progress { text-align:center; font-size:12px; opacity:.85; margin-top:-8px; }
+
+  .stage { flex:1; display:flex; align-items:center; justify-content:center; position:relative; min-height:0; }
+  #coin {
+    width:min(44vw,180px); aspect-ratio:1; border-radius:50%;
+    background:radial-gradient(circle at 32% 28%, var(--gold1), var(--gold2) 55%, var(--gold3));
+    box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 -8px 16px rgba(0,0,0,.18), inset 0 6px 12px rgba(255,255,255,.5);
+    display:flex; align-items:center; justify-content:center; font-size:min(20vw,84px); font-weight:900; color:#a86e00;
+    text-shadow:0 2px 0 rgba(255,255,255,.5);
+  }
+  #coin.pop { animation:pop .25s; }
+  @keyframes pop { 0%{transform:scale(1) rotate(0)} 40%{transform:scale(1.12) rotate(-10deg)} 100%{transform:scale(1) rotate(0)} }
+  .float { position:absolute; font-weight:800; color:var(--gold1); font-size:22px; pointer-events:none;
+           animation:rise .8s forwards; text-shadow:0 2px 6px rgba(0,0,0,.3); }
+  @keyframes rise { from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-90px)} }
+
+  .hands { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .hand {
+    border:0; border-radius:22px; padding:18px 0 14px; font-size:15px; font-weight:700; color:#7a4d00;
+    background:linear-gradient(180deg,var(--gold1),var(--gold2)); box-shadow:0 6px 0 var(--gold3), 0 12px 20px rgba(0,0,0,.25);
+    display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; transition:transform .05s, box-shadow .05s;
+  }
+  .hand .emoji { font-size:52px; line-height:1; }
+  .hand:active, .hand.down { transform:translateY(5px); box-shadow:0 1px 0 var(--gold3), 0 4px 10px rgba(0,0,0,.25); }
+  .hand:disabled { filter:grayscale(.6) opacity(.55); cursor:not-allowed; }
+  .hand.left .emoji { transform:scaleX(-1); }
+
+  #enable, #start, #again {
+    width:100%; border:0; border-radius:16px; padding:15px; font-size:17px; font-weight:800; cursor:pointer;
+    background:#fff; color:var(--bg3); box-shadow:0 4px 0 rgba(0,0,0,.2);
+  }
+  #enable { background:transparent; color:#fff; border:1px solid var(--line); font-size:14px; padding:10px; font-weight:600; box-shadow:none; }
+  .hint { text-align:center; font-size:12px; opacity:.85; }
+
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; padding:20px; z-index:10; }
+  .overlay.show { display:flex; }
+  .modal { background:linear-gradient(180deg,#fff,#fff4ea); color:#3b2300; border-radius:26px; padding:26px 22px; width:100%; max-width:360px; text-align:center;
+           box-shadow:0 20px 60px rgba(0,0,0,.4); animation:pop .3s; }
+  .modal h2 { margin:0 0 6px; font-size:26px; }
+  .modal .big { font-size:48px; font-weight:900; color:var(--gold3); margin:6px 0; }
+  .code { margin:12px 0; padding:12px; border:2px dashed var(--gold2); border-radius:14px; font-size:22px; font-weight:800; letter-spacing:3px; display:none; user-select:all; -webkit-user-select:all; }
+  .modal p { margin:4px 0 14px; font-size:14px; color:#7a5a30; }
+  .modal button { background:var(--bg2); color:#fff; box-shadow:0 4px 0 var(--bg3); }
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>Shake Coin</h1>
-  <div class="sub">Shake your phone. Each shake = <span id="rate"></span> coins.</div>
-  <div id="coin">🪙</div>
-  <div id="balance">0.00</div>
+<div class="app">
+  <header>
+    <h1>🪙 Shake Coin</h1>
+    <div class="sub">30 seconds · shake or tap · each = <span id="rate"></span> coin</div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="label">Coins</div><div class="value" id="coins">0.00</div></div>
+    <div class="stat"><div class="label">Time</div><div class="value" id="timer">30</div></div>
+  </div>
   <div class="bar"><div id="fill"></div></div>
-  <div class="small" id="progress"></div>
-  <button id="enable">Enable shake</button>
-  <button id="tap" class="alt">No sensor? Tap to shake</button>
-  <button id="claim" disabled>Claim reward</button>
-  <div id="reward">Your reward code<br><b id="code"></b></div>
-  <div id="msg" class="small"></div>
-  <button id="reset" class="alt" style="margin-top:20px;font-size:12px;padding:8px">Reset</button>
+  <div id="progress"></div>
+
+  <div class="stage" id="stage"><div id="coin">$</div></div>
+
+  <div class="hands">
+    <button class="hand left" id="btnL" disabled><span class="emoji">🫲</span>LEFT</button>
+    <button class="hand right" id="btnR" disabled><span class="emoji">🫱</span>RIGHT</button>
+  </div>
+
+  <button id="start">▶ Start (30s)</button>
+  <button id="enable">Enable phone shake</button>
+  <div class="hint" id="hint">Max reward is 1 coin per round.</div>
+</div>
+
+<div class="overlay" id="ov">
+  <div class="modal">
+    <h2 id="ovTitle"></h2>
+    <div class="big" id="ovCoins"></div>
+    <p id="ovMsg"></p>
+    <div class="code" id="code"></div>
+    <button id="again">Play again</button>
+  </div>
 </div>
 
 <script>
-// ---- Config (edit these) ----
-const COIN_PER_SHAKE = 0.01;
-const THRESHOLD      = 1.00;   // coins needed to claim reward
-const SHAKE_FORCE    = 18;     // m/s^2 above gravity-ish; lower = more sensitive
-const COOLDOWN_MS    = 600;    // min gap between counted shakes (anti-cheat)
-const DAILY_CAP      = 2.00;   // max coins earnable per day
-// -----------------------------
+// ---- Config ----
+const COIN_PER_ACTION = 0.01;
+const MAX_COINS       = 1.00;   // hard cap per round: reaching it = 1 coin reward
+const ROUND_SECONDS   = 30;
+const SHAKE_THRESHOLD = 14;     // lower = more sensitive
+const SHAKE_GAP_MS    = 250;    // min gap between counted shakes
+// ----------------
 
 const $ = id => document.getElementById(id);
-const KEY = 'shakecoin.v1';
-let state = { coins: 0, today: '', todayCoins: 0, claimed: false, code: '' };
-try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+$('rate').textContent = COIN_PER_ACTION;
 
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
-const dayStr = () => new Date().toISOString().slice(0, 10);
-$('rate').textContent = COIN_PER_SHAKE;
+let coins = 0, timeLeft = ROUND_SECONDS, running = false, timerId = null, lastShake = 0, sensorOn = false;
+const maxActions = Math.round(MAX_COINS / COIN_PER_ACTION);
 
 function render() {
-  $('balance').textContent = state.coins.toFixed(2);
-  const pct = Math.min(100, state.coins / THRESHOLD * 100);
-  $('fill').style.width = pct + '%';
-  $('progress').textContent = state.claimed ? 'Reward claimed 🎉'
-    : `${state.coins.toFixed(2)} / ${THRESHOLD.toFixed(2)} coins to unlock reward`;
-  $('claim').disabled = state.claimed || state.coins < THRESHOLD - 1e-9;
-  if (state.claimed) { $('reward').style.display = 'block'; $('code').textContent = state.code; }
+  $('coins').textContent = coins.toFixed(2);
+  $('fill').style.width = Math.min(100, coins / MAX_COINS * 100) + '%';
+  $('progress').textContent = `${coins.toFixed(2)} / ${MAX_COINS.toFixed(2)} coins`;
+  $('timer').textContent = timeLeft;
+  $('timer').classList.toggle('low', running && timeLeft <= 5);
 }
 
-let last = 0;
-function addShake() {
-  const now = Date.now();
-  if (now - last < COOLDOWN_MS || state.claimed) return;
-  if (state.today !== dayStr()) { state.today = dayStr(); state.todayCoins = 0; }
-  if (state.todayCoins >= DAILY_CAP) { $('msg').textContent = 'Daily cap reached. Come back tomorrow!'; return; }
-  last = now;
-  state.coins = Math.round((state.coins + COIN_PER_SHAKE) * 100) / 100;
-  state.todayCoins = Math.round((state.todayCoins + COIN_PER_SHAKE) * 100) / 100;
-  save(); render();
-  $('msg').textContent = '+' + COIN_PER_SHAKE + ' coin';
-  const c = $('coin'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
-  if (navigator.vibrate) navigator.vibrate(40);
+function earn(x, y) {
+  if (!running) return;
+  coins = Math.min(MAX_COINS, Math.round((coins + COIN_PER_ACTION) * 100) / 100);
+  const c = $('coin'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+  const f = document.createElement('div'); f.className = 'float'; f.textContent = '+' + COIN_PER_ACTION;
+  f.style.left = (40 + Math.random() * 50) + '%'; f.style.top = '40%';
+  $('stage').appendChild(f); setTimeout(() => f.remove(), 800);
+  if (navigator.vibrate) navigator.vibrate(15);
+  render();
+  if (coins >= MAX_COINS) endRound();
 }
 
+function startRound() {
+  coins = 0; timeLeft = ROUND_SECONDS; running = true;
+  $('start').style.display = 'none';
+  $('btnL').disabled = $('btnR').disabled = false;
+  $('hint').textContent = 'Go! Tap LEFT / RIGHT or shake your phone.';
+  render();
+  timerId = setInterval(() => { timeLeft--; render(); if (timeLeft <= 0) endRound(); }, 1000);
+}
+
+function newCode() { return 'SHAKE-' + Math.random().toString(36).slice(2, 8).toUpperCase(); }
+
+function endRound() {
+  if (!running) return;
+  running = false; clearInterval(timerId);
+  $('btnL').disabled = $('btnR').disabled = true;
+  const won = coins >= MAX_COINS - 1e-9;
+  $('ovTitle').textContent = won ? '🎉 You got it!' : "⏱ Time's up!";
+  $('ovCoins').textContent = coins.toFixed(2) + ' coins';
+  $('ovMsg').textContent = won ? 'You reached the max — 1 coin reward unlocked.'
+                               : `You needed ${MAX_COINS.toFixed(2)} coins to win the reward. Try again!`;
+  const code = $('code');
+  if (won) { code.textContent = newCode(); code.style.display = 'block'; } else code.style.display = 'none';
+  $('ov').classList.add('show');
+}
+
+function reset() {
+  $('ov').classList.remove('show');
+  coins = 0; timeLeft = ROUND_SECONDS; running = false;
+  $('start').style.display = 'block';
+  $('hint').textContent = 'Max reward is 1 coin per round.';
+  render();
+}
+
+// Buttons (pointerdown = instant response, supports multi-touch for both hands)
+for (const [id] of [['btnL'], ['btnR']]) {
+  const b = $(id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('down'); earn(); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => b.classList.remove('down'));
+}
+document.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') earn();
+  if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'l') earn();
+});
+
+// Shake
 function onMotion(e) {
   const a = e.accelerationIncludingGravity; if (!a) return;
-  const mag = Math.sqrt((a.x||0)**2 + (a.y||0)**2 + (a.z||0)**2);
-  if (Math.abs(mag - 9.8) > SHAKE_FORCE - 9.8 + 3) addShake();
+  const mag = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
+  const now = Date.now();
+  if (Math.abs(mag - 9.8) > SHAKE_THRESHOLD - 9.8 + 4 && now - lastShake > SHAKE_GAP_MS) { lastShake = now; earn(); }
 }
-
 $('enable').onclick = async () => {
-  if (!window.DeviceMotionEvent) { $('msg').textContent = 'No motion sensor. Use the tap button.'; return; }
+  if (!window.DeviceMotionEvent) { $('hint').textContent = 'No motion sensor — use the buttons.'; return; }
   try {
-    if (typeof DeviceMotionEvent.requestPermission === 'function') {   // iOS
-      const r = await DeviceMotionEvent.requestPermission();
-      if (r !== 'granted') { $('msg').textContent = 'Permission denied.'; return; }
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {
+      if (await DeviceMotionEvent.requestPermission() !== 'granted') { $('hint').textContent = 'Permission denied.'; return; }
     }
     window.addEventListener('devicemotion', onMotion);
-    $('enable').style.display = 'none';
-    $('msg').textContent = 'Ready — shake your phone!';
-  } catch (err) { $('msg').textContent = 'Could not enable sensor (needs HTTPS).'; }
+    sensorOn = true; $('enable').style.display = 'none'; $('hint').textContent = 'Shake enabled ✔';
+  } catch (err) { $('hint').textContent = 'Could not enable sensor (needs HTTPS).'; }
 };
-$('tap').onclick = addShake;
-$('claim').onclick = () => {
-  state.claimed = true;
-  state.code = 'SHAKE-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-  save(); render();
-};
-$('reset').onclick = () => { state = { coins:0, today:'', todayCoins:0, claimed:false, code:'' }; save(); $('reward').style.display='none'; render(); };
+$('start').onclick = startRound;
+$('again').onclick = reset;
 render();
 </script>
 </body>
