@@ -94,7 +94,7 @@
 
   <div class="stats">
     <div class="stat"><div class="label">Coins</div><div class="value" id="coins">0.00</div></div>
-    <div class="stat"><div class="label">Time</div><div class="value" id="timer">20</div></div>
+    <div class="stat"><div class="label">Time</div><div class="value" id="timer">30</div></div>
   </div>
   <div class="bar"><div id="fill"></div></div>
   <div id="progress"></div>
@@ -123,9 +123,9 @@
 
 <script>
 // ---- Config ----
-const COIN_PER_ACTION = 0.01;
+const COIN_PER_ACTION = 0.02;
 const MAX_COINS       = 1.00;   // hard cap per round: reaching it = 1 coin reward
-const ROUND_SECONDS   = 20;
+const ROUND_SECONDS   = 30;
 const SHAKE_THRESHOLD = 14;     // lower = more sensitive
 const SHAKE_GAP_MS    = 250;    // min gap between counted shakes
 // ----------------
