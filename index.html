@@ -81,23 +81,30 @@
 
   .hands { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
   .hand {
-    position:relative; border:0; border-radius:26px; padding:16px 0 12px; font-size:13px; font-weight:800; letter-spacing:1.5px; color:#9a4a1e;
-    background:linear-gradient(180deg,#fff8ee,#ffe6cc); box-shadow:0 7px 0 #d99a66, 0 14px 22px rgba(0,0,0,.28), inset 0 2px 0 #fff;
-    display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; transition:transform .06s, box-shadow .06s, background .15s;
+    position:relative; border:0; border-radius:28px; padding:14px 0 12px; font-size:12px; font-weight:900; letter-spacing:2px; color:#fff;
+    background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.10)); border:1.5px solid rgba(255,255,255,.45);
+    box-shadow:0 8px 0 rgba(0,0,0,.18), 0 14px 24px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.6);
+    backdrop-filter:blur(8px); display:flex; flex-direction:column; align-items:center; gap:8px; cursor:pointer; overflow:hidden;
+    transition:transform .06s, box-shadow .06s, background .15s, border-color .15s;
   }
-  .hand .arrow { width:64px; height:64px; border-radius:50%; display:grid; place-items:center; background:rgba(238,77,45,.12); transition:background .15s; }
-  .hand .arrow svg { width:36px; height:36px; fill:none; stroke:#ee4d2d; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; transition:stroke .15s; }
-  .hand:active, .hand.down { transform:translateY(6px); box-shadow:0 1px 0 #d99a66, 0 4px 10px rgba(0,0,0,.25), inset 0 2px 0 #fff; }
-  .hand:disabled { opacity:.6; cursor:not-allowed; }
-  .hands.playing .hand:not(.target):not(.wrong) { opacity:.45; filter:saturate(.5); }
-  .hand.target { background:linear-gradient(180deg,#9ff7b4,#1fc85a); color:#063d1b; box-shadow:0 7px 0 #118a3c, 0 0 30px rgba(34,197,94,.95), inset 0 2px 0 rgba(255,255,255,.7); animation:beat .5s infinite alternate; }
-  .hand.target .arrow { background:rgba(255,255,255,.35); }
-  .hand.target .arrow svg { stroke:#063d1b; animation:nudge .5s infinite alternate; }
+  .hand::before { content:''; position:absolute; inset:0 0 55% 0; background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0)); pointer-events:none; }
+  .hand .arrow { width:62px; height:62px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.22); box-shadow:inset 0 2px 4px rgba(255,255,255,.5), 0 3px 8px rgba(0,0,0,.15); transition:background .15s; }
+  .hand .arrow svg { width:34px; height:34px; fill:#fff; filter:drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+  .hand .lbl { text-shadow:0 1px 2px rgba(0,0,0,.3); }
+  .hand:active, .hand.down { transform:translateY(7px); box-shadow:0 1px 0 rgba(0,0,0,.18), 0 4px 10px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.6); }
+  .hand:disabled { opacity:.7; cursor:not-allowed; }
+  .hands.playing .hand:not(.target):not(.wrong) { opacity:.4; }
+  .hand.target {
+    background:linear-gradient(180deg,#8ef7a8 0%,#36d66a 45%,#13b24c 100%); border-color:#c8ffd8; color:#fff;
+    box-shadow:0 8px 0 #0d8a3a, 0 14px 24px rgba(0,0,0,.25), 0 0 0 4px rgba(255,255,255,.35), 0 0 34px rgba(80,255,140,.9), inset 0 1px 0 rgba(255,255,255,.8);
+    animation:beat .5s infinite alternate;
+  }
+  .hand.target .arrow { background:rgba(255,255,255,.3); }
+  .hand.target .arrow svg { animation:nudge .45s infinite alternate; }
   .hand.left.target .arrow svg { --dx:-6px; } .hand.right.target .arrow svg { --dx:6px; }
   @keyframes nudge { to { transform:translateX(var(--dx,0)); } }
   .hand.target .lbl::after { content:' · TAP!'; }
-  .hand.wrong { background:linear-gradient(180deg,#ff9a9a,#e11d1d); color:#fff; box-shadow:0 7px 0 #8f1010, 0 0 30px rgba(225,29,29,.9); animation:buzz .25s; }
-  .hand.wrong .arrow { background:rgba(0,0,0,.18); } .hand.wrong .arrow svg { stroke:#fff; }
+  .hand.wrong { background:linear-gradient(180deg,#ff9a9a,#e8302e 50%,#b81414); border-color:#ffd0d0; box-shadow:0 8px 0 #7d0e0e, 0 0 34px rgba(255,80,80,.9); animation:buzz .25s; }
   .hand.wrong .lbl::after { content:' ✗'; }
   #cue { position:absolute; z-index:5; left:50%; top:50%; transform:translate(-50%,-50%); font-size:72px; -webkit-text-stroke:2px #b8260e; font-weight:900; color:#fff; text-shadow:0 4px 0 rgba(0,0,0,.3); opacity:0; pointer-events:none; }
   #cue.show { animation:cuepop .9s; }
@@ -230,8 +237,8 @@
   </div>
 
   <div class="hands" id="hands">
-    <button class="hand left" id="btnL" disabled><span class="arrow"><svg viewBox="0 0 48 48"><path d="M30 10 L16 24 L30 38"/><path d="M18 24 H40"/></svg></span><span class="lbl">LEFT</span></button>
-    <button class="hand right" id="btnR" disabled><span class="arrow"><svg viewBox="0 0 48 48"><path d="M18 10 L32 24 L18 38"/><path d="M30 24 H8"/></svg></span><span class="lbl">RIGHT</span></button>
+    <button class="hand left" id="btnL" disabled><span class="arrow"><svg viewBox="0 0 48 48"><path d="M22 8 L6 24 L22 40 L22 30 L42 30 L42 18 L22 18 Z"/></svg></span><span class="lbl">LEFT</span></button>
+    <button class="hand right" id="btnR" disabled><span class="arrow"><svg viewBox="0 0 48 48"><path d="M26 8 L42 24 L26 40 L26 30 L6 30 L6 18 L26 18 Z"/></svg></span><span class="lbl">RIGHT</span></button>
   </div>
 
   <button id="start">▶ Start</button>
