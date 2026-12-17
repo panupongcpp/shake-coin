@@ -79,22 +79,25 @@
            animation:rise .8s forwards; text-shadow:0 2px 6px rgba(0,0,0,.3); }
   @keyframes rise { from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-90px)} }
 
-  .hands { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .hands { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
   .hand {
-    border:0; border-radius:22px; padding:18px 0 14px; font-size:15px; font-weight:700; color:#7a4d00;
-    background:linear-gradient(180deg,var(--gold1),var(--gold2)); box-shadow:0 6px 0 var(--gold3), 0 12px 20px rgba(0,0,0,.25);
-    display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; transition:transform .05s, box-shadow .05s;
+    position:relative; border:0; border-radius:26px; padding:16px 0 12px; font-size:13px; font-weight:800; letter-spacing:1.5px; color:#9a4a1e;
+    background:linear-gradient(180deg,#fff8ee,#ffe6cc); box-shadow:0 7px 0 #d99a66, 0 14px 22px rgba(0,0,0,.28), inset 0 2px 0 #fff;
+    display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; transition:transform .06s, box-shadow .06s, background .15s;
   }
-  .hand .emoji { font-size:52px; line-height:1; }
-  .hand:active, .hand.down { transform:translateY(5px); box-shadow:0 1px 0 var(--gold3), 0 4px 10px rgba(0,0,0,.25); }
-  .hand:disabled { filter:grayscale(.6) opacity(.55); cursor:not-allowed; }
-  .hand.left .emoji { transform:scaleX(-1); }
-  .hand.target { background:linear-gradient(180deg,#8cf5a6,#22c55e); color:#06431d; box-shadow:0 6px 0 #138a3c, 0 0 28px rgba(34,197,94,.9); animation:beat .5s infinite alternate; }
-  @keyframes beat { to { transform:scale(1.06); } }
+  .hand .arrow { width:64px; height:64px; border-radius:50%; display:grid; place-items:center; background:rgba(238,77,45,.12); transition:background .15s; }
+  .hand .arrow svg { width:36px; height:36px; fill:none; stroke:#ee4d2d; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; transition:stroke .15s; }
+  .hand:active, .hand.down { transform:translateY(6px); box-shadow:0 1px 0 #d99a66, 0 4px 10px rgba(0,0,0,.25), inset 0 2px 0 #fff; }
+  .hand:disabled { opacity:.6; cursor:not-allowed; }
+  .hands.playing .hand:not(.target):not(.wrong) { opacity:.45; filter:saturate(.5); }
+  .hand.target { background:linear-gradient(180deg,#9ff7b4,#1fc85a); color:#063d1b; box-shadow:0 7px 0 #118a3c, 0 0 30px rgba(34,197,94,.95), inset 0 2px 0 rgba(255,255,255,.7); animation:beat .5s infinite alternate; }
+  .hand.target .arrow { background:rgba(255,255,255,.35); }
+  .hand.target .arrow svg { stroke:#063d1b; animation:nudge .5s infinite alternate; }
+  .hand.left.target .arrow svg { --dx:-6px; } .hand.right.target .arrow svg { --dx:6px; }
+  @keyframes nudge { to { transform:translateX(var(--dx,0)); } }
   .hand.target .lbl::after { content:' · TAP!'; }
-  .hand .emoji { position:relative; }
-  .hands.playing .hand:not(.target):not(.wrong) { filter:grayscale(.5) brightness(.75); }
-  .hand.wrong { background:linear-gradient(180deg,#ff8a8a,#e11d1d); color:#fff; box-shadow:0 6px 0 #8f1010, 0 0 28px rgba(225,29,29,.9); animation:buzz .25s; }
+  .hand.wrong { background:linear-gradient(180deg,#ff9a9a,#e11d1d); color:#fff; box-shadow:0 7px 0 #8f1010, 0 0 30px rgba(225,29,29,.9); animation:buzz .25s; }
+  .hand.wrong .arrow { background:rgba(0,0,0,.18); } .hand.wrong .arrow svg { stroke:#fff; }
   .hand.wrong .lbl::after { content:' ✗'; }
   #cue { position:absolute; z-index:5; left:50%; top:50%; transform:translate(-50%,-50%); font-size:72px; -webkit-text-stroke:2px #b8260e; font-weight:900; color:#fff; text-shadow:0 4px 0 rgba(0,0,0,.3); opacity:0; pointer-events:none; }
   #cue.show { animation:cuepop .9s; }
@@ -137,9 +140,9 @@
 
   /* tutorial */
   .demo { display:flex; justify-content:center; gap:14px; margin:10px 0 6px; }
-  .demo .h { width:84px; padding:12px 0 8px; border-radius:18px; font-size:12px; font-weight:800; background:linear-gradient(180deg,var(--gold1),var(--gold2)); color:#7a4d00; box-shadow:0 4px 0 var(--gold3); }
-  .demo .h span { display:block; font-size:36px; line-height:1.1; }
-  .demo .h.g { background:linear-gradient(180deg,#8cf5a6,#22c55e); color:#06431d; box-shadow:0 4px 0 #138a3c, 0 0 20px rgba(34,197,94,.9); animation:pulse .6s infinite alternate; }
+  .demo .h { width:84px; padding:12px 0 8px; border-radius:18px; font-size:12px; font-weight:800; background:linear-gradient(180deg,#fff8ee,#ffe6cc); color:#9a4a1e; box-shadow:0 4px 0 #d99a66; }
+  .demo .h span { display:block; font-size:30px; line-height:1.2; color:#ee4d2d; }
+  .demo .h.g { background:linear-gradient(180deg,#9ff7b4,#1fc85a); color:#063d1b; box-shadow:0 4px 0 #138a3c, 0 0 20px rgba(34,197,94,.9); animation:pulse .6s infinite alternate; }
   .phone { font-size:52px; display:inline-block; animation:tilt 1.6s infinite ease-in-out; transform-origin:50% 80%; }
   @keyframes tilt { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-28deg)} 75%{transform:rotate(28deg)} }
   .steps { text-align:left; font-size:14px; color:#5a3d12; margin:8px 0 14px; padding-left:20px; }
@@ -153,23 +156,18 @@
   .tier { display:inline-block; padding:3px 12px; border-radius:999px; background:#e5e7eb; font-weight:800; font-size:13px; color:#374151; }
 
   /* leaderboard */
-  .lb-list { max-height:min(58vh,440px); overflow-y:auto; margin:6px -6px 12px; padding:0 6px; text-align:left; }
+  .lb-list { max-height:min(58vh,440px); overflow-y:auto; margin:6px 0 12px; text-align:left; }
   .lb-empty { text-align:center; color:#7a5a30; padding:18px 0; }
-  .lb-tier { border-radius:16px; padding:6px; margin-bottom:10px; background:#fff; border:1px solid #f0d9b5; }
-  .lb-head { display:flex; justify-content:space-between; align-items:baseline; padding:6px 10px 8px; font-weight:900; font-size:15px; letter-spacing:.3px; }
-  .lb-head small { font-weight:600; font-size:11px; opacity:.75; }
-  .lb-tier.gold   { background:linear-gradient(180deg,#fff8dc,#fff); border-color:#f3c76b; } .lb-tier.gold .lb-head { color:#9a6b00; }
-  .lb-tier.silver { background:linear-gradient(180deg,#f3f4f6,#fff); border-color:#cbd5e1; } .lb-tier.silver .lb-head { color:#4b5563; }
-  .lb-tier.bronze { background:linear-gradient(180deg,#fbe9dc,#fff); border-color:#e4b596; } .lb-tier.bronze .lb-head { color:#8a4b1f; }
-  .lb-row { display:grid; grid-template-columns:34px 1fr auto; grid-template-areas:"rank name coins" "rank sub coins"; align-items:center; column-gap:8px;
-            padding:8px 10px; border-radius:12px; background:rgba(255,255,255,.7); margin-top:4px; }
-  .lb-row.me { outline:2px solid var(--bg2); background:#fff2ea; }
-  .lb-rank { grid-area:rank; font-weight:900; font-size:18px; text-align:center; color:#6b4a22; }
-  .lb-name { grid-area:name; font-weight:800; font-size:15px; color:#3b2300; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lb-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; background:#fff; border:1px solid #f0d9b5; margin-bottom:6px; }
+  .lb-row.me { border-color:var(--bg2); background:#fff2ea; }
+  .lb-rank { width:28px; text-align:center; font-weight:900; font-size:18px; color:#8a6a40; flex:none; }
+  .lb-name { flex:1; min-width:0; font-weight:800; font-size:15px; color:#3b2300; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .lb-name em { font-style:normal; font-size:11px; color:var(--bg2); }
-  .lb-sub { grid-area:sub; font-size:11px; color:#8a6a40; }
-  .lb-coins { grid-area:coins; font-weight:900; font-size:20px; color:var(--bg2); font-variant-numeric:tabular-nums; text-align:right; line-height:1; }
-  .lb-coins small { display:block; font-size:10px; font-weight:600; color:#8a6a40; }
+  .lb-chip { display:inline-block; margin-left:8px; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:800; letter-spacing:.5px; vertical-align:middle; }
+  .gold   .lb-chip { background:#fff1c2; color:#9a6b00; }
+  .silver .lb-chip { background:#eceff3; color:#4b5563; }
+  .bronze .lb-chip { background:#f8e3d3; color:#8a4b1f; }
+  .lb-coins { font-weight:900; font-size:20px; color:var(--bg2); font-variant-numeric:tabular-nums; flex:none; }
 </style>
 </head>
 <body>
@@ -232,8 +230,8 @@
   </div>
 
   <div class="hands" id="hands">
-    <button class="hand left" id="btnL" disabled><span class="emoji">🫲</span><span class="lbl">LEFT</span></button>
-    <button class="hand right" id="btnR" disabled><span class="emoji">🫱</span><span class="lbl">RIGHT</span></button>
+    <button class="hand left" id="btnL" disabled><span class="arrow"><svg viewBox="0 0 48 48"><path d="M30 10 L16 24 L30 38"/><path d="M18 24 H40"/></svg></span><span class="lbl">LEFT</span></button>
+    <button class="hand right" id="btnR" disabled><span class="arrow"><svg viewBox="0 0 48 48"><path d="M18 10 L32 24 L18 38"/><path d="M30 24 H8"/></svg></span><span class="lbl">RIGHT</span></button>
   </div>
 
   <button id="start">▶ Start</button>
@@ -246,12 +244,12 @@
   <div class="modal">
     <h2>How to play</h2>
     <div class="demo">
-      <div class="h"><span style="transform:scaleX(-1)">🫲</span>LEFT</div>
-      <div class="h g"><span>🫱</span>RIGHT</div>
+      <div class="h"><span>◀</span>LEFT</div>
+      <div class="h g"><span>▶</span>RIGHT</div>
     </div>
     <div class="phone">📱</div>
     <ol class="steps">
-      <li>Tap <b>or tilt your phone</b> toward the <b style="color:#16a34a">GREEN</b> hand.</li>
+      <li>Tap <b>or tilt your phone</b> toward the <b style="color:#16a34a">GREEN</b> button.</li>
       <li>Right = <b>+<span class="cpa"></span> coin</b>. Wrong = <b>-<span class="cpa"></span></b> and combo resets.</li>
       <li>Reach <b class="goal"></b> within <b class="secs"></b> seconds to win!</li>
     </ol>
@@ -537,24 +535,14 @@ if (API_URL) {
       const meta = { gold: ['🥇', 'Gold', `Reached ${MAX_COINS} coin`], silver: ['🥈', 'Silver', `${(MAX_COINS / 2).toFixed(2)}+ coins`], bronze: ['🥉', 'Bronze', 'Keep going!'] };
       list.innerHTML = '';
       if (!rows.length) { list.innerHTML = '<div class="lb-empty">No scores yet — be the first!</div>'; return; }
-      let rank = 0;
-      for (const tier of ['gold', 'silver', 'bronze']) {
-        const group = rows.filter(e => tierOf(e) === tier);
-        if (!group.length) continue;
-        const sec = document.createElement('div'); sec.className = 'lb-tier ' + tier;
-        sec.innerHTML = `<div class="lb-head"><span>${meta[tier][0]} ${meta[tier][1]}</span><small>${meta[tier][2]}</small></div>`;
-        for (const e of group) {
-          rank++;
-          const me = e.name === playerName;
-          const row = document.createElement('div'); row.className = 'lb-row' + (me ? ' me' : '');
-          row.innerHTML = `<span class="lb-rank">${rank <= 3 ? ['🥇','🥈','🥉'][rank - 1] : rank}</span>
-            <span class="lb-name">${e.name.replace(/[<>&]/g, '')}${me ? ' <em>(you)</em>' : ''}</span>
-            <span class="lb-coins">${e.coins.toFixed(2)}<small>coins</small></span>
-            <span class="lb-sub">${e.hits} hits · ${e.secs}s</span>`;
-          sec.appendChild(row);
-        }
-        list.appendChild(sec);
-      }
+      rows.forEach((e, i) => {
+        const tier = tierOf(e), me = e.name === playerName;
+        const row = document.createElement('div'); row.className = 'lb-row ' + tier + (me ? ' me' : '');
+        row.innerHTML = `<span class="lb-rank">${i < 3 ? ['🥇','🥈','🥉'][i] : i + 1}</span>
+          <span class="lb-name">${e.name.replace(/[<>&]/g, '')}${me ? ' <em>(you)</em>' : ''}<span class="lb-chip">${meta[tier][1]}</span></span>
+          <span class="lb-coins">${e.coins.toFixed(2)}</span>`;
+        list.appendChild(row);
+      });
     } catch (e) { list.innerHTML = '<div class="lb-empty">Could not load leaderboard.</div>'; }
   };
   $('lbClose').onclick = () => $('lb').classList.remove('show');
