@@ -261,7 +261,7 @@
     <span class="tier" id="tier"></span>
     <div class="grid2">
       <div><b id="sHits">0</b><span>correct hits</span></div>
-      <div><b id="sSpeed">0</b><span>hits / second</span></div>
+      <div><b id="sMiss">0</b><span>wrong hits</span></div>
       <div><b id="sCombo">0</b><span>best combo</span></div>
       <div><b id="sAcc">0%</b><span>accuracy</span></div>
     </div>
@@ -424,7 +424,7 @@ function endRound() {
   const speed = hits / secs, total = hits + misses;
   $('ovTitle').textContent = lastWon ? '🎉 You got it!' : "⏱ Time's up!";
   $('sHits').textContent = hits;
-  $('sSpeed').textContent = speed.toFixed(2);
+  $('sMiss').textContent = misses;
   $('sCombo').textContent = bestCombo;
   $('sAcc').textContent = (total ? Math.round(hits / total * 100) : 0) + '%';
   const tierText = speed >= 2.5 ? '🥇 Gold player' : speed >= 1.5 ? '🥈 Silver player' : '🥉 Bronze player';
