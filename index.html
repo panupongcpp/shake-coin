@@ -39,14 +39,42 @@
   #progress { text-align:center; font-size:12px; opacity:.85; margin-top:-8px; }
 
   .stage { flex:1; display:flex; align-items:center; justify-content:center; position:relative; min-height:0; }
-  #coin {
-    width:min(46vw,190px); aspect-ratio:1; border-radius:50%;
-    background:url(mascot.png) 50% 18%/118% auto no-repeat, #eef4ff;
-    border:6px solid var(--gold2);
-    box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 0 0 3px var(--gold1);
-  }
-  #coin.pop { animation:pop .25s; }
+  #coin { height:min(100%,300px); aspect-ratio:200/270; filter:drop-shadow(0 10px 14px rgba(0,0,0,.3)); }
+  #coin svg { width:100%; height:100%; overflow:visible; }
+  #coin.pop { animation:hop .3s; }
+  @keyframes hop { 0%{transform:translateY(0) scale(1,1)} 35%{transform:translateY(-16px) scale(.97,1.04)} 70%{transform:translateY(0) scale(1.04,.95)} 100%{transform:none} }
   @keyframes pop { 0%{transform:scale(1) rotate(0)} 40%{transform:scale(1.12) rotate(-10deg)} 100%{transform:scale(1) rotate(0)} }
+
+  /* mascot parts (pivots use fill-box so rotate/scale happen around the part itself) */
+  #coin svg g, #coin svg ellipse, #coin svg path { transform-box:fill-box; }
+  .m-body { transform-origin:50% 100%; animation:breathe 3s infinite ease-in-out; }
+  @keyframes breathe { 50% { transform:scale(1.015,1.025); } }
+  .m-tail { transform-origin:0% 100%; animation:wag 1.1s infinite ease-in-out; }
+  @keyframes wag { 0%,100%{transform:rotate(-10deg)} 50%{transform:rotate(14deg)} }
+  .m-head { transform-origin:50% 90%; animation:bob 3s infinite ease-in-out; }
+  @keyframes bob { 50% { transform:translateY(-2px) rotate(1.2deg); } }
+  .m-earL { transform-origin:70% 90%; animation:ear 4s infinite; }
+  .m-earR { transform-origin:30% 90%; animation:ear 4s infinite .4s; }
+  @keyframes ear { 0%,90%,100%{transform:rotate(0)} 94%{transform:rotate(-6deg)} 97%{transform:rotate(3deg)} }
+  .m-armL { transform-origin:50% 12%; transition:transform .18s; }
+  .m-armR { transform-origin:50% 12%; transition:transform .18s; }
+  #coin.raise-l .m-armL, #coin.cheer .m-armL { transform:rotate(135deg); }
+  #coin.raise-r .m-armR, #coin.cheer .m-armR { transform:rotate(-135deg); }
+  #coin.cheer { animation:cheerhop .5s infinite; }
+  @keyframes cheerhop { 50% { transform:translateY(-14px); } }
+  .eyes-open { transform-origin:50% 50%; animation:blink 4.5s infinite; }
+  @keyframes blink { 0%,94%,100%{transform:scaleY(1)} 97%{transform:scaleY(.08)} }
+  .eyes-happy, .eyes-sad, .mo-open, .mo-sad { display:none; }
+  #coin.happy .eyes-open, #coin.cheer .eyes-open, #coin.sad .eyes-open { display:none; }
+  #coin.happy .eyes-happy, #coin.cheer .eyes-happy { display:inline; }
+  #coin.sad .eyes-sad { display:inline; }
+  #coin.happy .mo-smile, #coin.cheer .mo-smile, #coin.sad .mo-smile { display:none; }
+  #coin.happy .mo-open, #coin.cheer .mo-open { display:inline; }
+  #coin.sad .mo-sad { display:inline; }
+  #coin.sad .m-head { animation:headshake .3s 2; }
+  @keyframes headshake { 25%{transform:rotate(-6deg)} 75%{transform:rotate(6deg)} }
+  #coin.hot { filter:drop-shadow(0 0 18px rgba(255,226,122,.95)) drop-shadow(0 10px 14px rgba(0,0,0,.3)); }
+  #coin.hot .m-tail { animation-duration:.4s; }
   .float { position:absolute; font-weight:800; color:var(--gold1); font-size:22px; pointer-events:none;
            animation:rise .8s forwards; text-shadow:0 2px 6px rgba(0,0,0,.3); }
   @keyframes rise { from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-90px)} }
@@ -98,8 +126,6 @@
   #warn.show { opacity:1; transform:translateX(-50%) scale(1); }
   .rain { position:absolute; top:-20px; font-size:28px; pointer-events:none; animation:fall .7s ease-in forwards; }
   @keyframes fall { to { transform:translateY(var(--dy,200px)) scale(.6); opacity:.2; } }
-  #coin.hot { box-shadow:0 0 40px 10px rgba(255,226,122,.8), inset 0 0 0 3px var(--gold1); }
-  #coin.sad { animation:buzz .25s; filter:saturate(.4); }
 
   /* tutorial */
   .demo { display:flex; justify-content:center; gap:14px; margin:10px 0 6px; }
@@ -136,7 +162,58 @@
   <div class="stage" id="stage">
     <div id="combo"></div>
     <div id="warn">⏰ Last 5 seconds! Hurry!</div>
-    <div id="coin" role="img" aria-label="mascot"></div>
+    <div id="coin" role="img" aria-label="Cute dog mascot">
+<svg viewBox="0 0 200 270" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="fur" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#f6c98a"/><stop offset="1" stop-color="#d9955a"/></radialGradient>
+    <radialGradient id="furL" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#f3bf7c"/><stop offset="1" stop-color="#cf8a50"/></radialGradient>
+    <linearGradient id="tee" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a45"/><stop offset="1" stop-color="#e2421f"/></linearGradient>
+    <radialGradient id="cheek"><stop offset="0" stop-color="#ff8fa0" stop-opacity=".75"/><stop offset="1" stop-color="#ff8fa0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="coinG" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff0a8"/><stop offset="1" stop-color="#f0a900"/></radialGradient>
+  </defs>
+  <ellipse cx="100" cy="258" rx="58" ry="8" fill="rgba(0,0,0,.22)"/>
+
+  <g class="m-body">
+    <!-- tail -->
+    <g class="m-tail"><path d="M140 205 C170 205 184 178 172 156 C168 182 156 190 138 192 Z" fill="url(#fur)" stroke="#c98448" stroke-width="2" stroke-linejoin="round"/><path d="M172 156 C176 166 176 172 172 180" fill="none" stroke="#fff7ea" stroke-width="5" stroke-linecap="round"/></g>
+    <!-- legs / feet -->
+    <rect x="68" y="208" width="26" height="40" rx="12" fill="url(#fur)"/>
+    <rect x="106" y="208" width="26" height="40" rx="12" fill="url(#fur)"/>
+    <ellipse cx="80" cy="250" rx="20" ry="10" fill="#fff7ea" stroke="#e9d3b4" stroke-width="2"/>
+    <ellipse cx="120" cy="250" rx="20" ry="10" fill="#fff7ea" stroke="#e9d3b4" stroke-width="2"/>
+    <!-- tee body -->
+    <path d="M62 160 Q100 148 138 160 L142 216 Q100 228 58 216 Z" fill="url(#tee)" stroke="#c8381a" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="100" cy="190" r="15" fill="url(#coinG)" stroke="#c98a00" stroke-width="2"/>
+    <text x="100" y="196" text-anchor="middle" font-size="17" font-weight="900" fill="#a86e00" font-family="system-ui,sans-serif">$</text>
+    <!-- arms (viewer's left/right) -->
+    <g class="m-armL"><rect x="40" y="160" width="24" height="50" rx="12" fill="url(#fur)"/><path d="M38 166 Q52 152 66 166 L64 182 Q52 188 40 182 Z" fill="url(#tee)" stroke="#c8381a" stroke-width="1.5"/><ellipse cx="52" cy="208" rx="12" ry="10" fill="url(#furL)"/></g>
+    <g class="m-armR"><rect x="136" y="160" width="24" height="50" rx="12" fill="url(#fur)"/><path d="M134 166 Q148 152 162 166 L160 182 Q148 188 136 182 Z" fill="url(#tee)" stroke="#c8381a" stroke-width="1.5"/><ellipse cx="148" cy="208" rx="12" ry="10" fill="url(#furL)"/></g>
+
+    <!-- head -->
+    <g class="m-head">
+      <g class="m-earL"><path d="M34 70 C22 30 40 8 66 14 C84 18 94 40 92 58 Z" fill="url(#fur)" stroke="#c98448" stroke-width="2" stroke-linejoin="round"/><path d="M44 62 C38 38 48 24 62 26 C72 28 78 40 78 52 Z" fill="#ffb9b0"/></g>
+      <g class="m-earR"><path d="M166 70 C178 30 160 8 134 14 C116 18 106 40 108 58 Z" fill="url(#fur)" stroke="#c98448" stroke-width="2" stroke-linejoin="round"/><path d="M156 62 C162 38 152 24 138 26 C128 28 122 40 122 52 Z" fill="#ffb9b0"/></g>
+      <ellipse cx="100" cy="96" rx="76" ry="66" fill="url(#fur)" stroke="#c98448" stroke-width="2"/>
+      <!-- fluffy cheek tufts -->
+      <path d="M26 100 q-10 8 -2 16 q4 -4 8 -2 q-6 -6 -6 -14z M174 100 q10 8 2 16 q-4 -4 -8 -2 q6 -6 6 -14z" fill="url(#fur)"/>
+      <!-- white muzzle -->
+      <ellipse cx="100" cy="122" rx="40" ry="28" fill="#fff7ea"/>
+      <circle cx="56" cy="116" r="14" fill="url(#cheek)"/><circle cx="144" cy="116" r="14" fill="url(#cheek)"/>
+      <!-- eyebrow spots -->
+      <ellipse cx="72" cy="76" rx="6" ry="4" fill="#9a5f33"/><ellipse cx="128" cy="76" rx="6" ry="4" fill="#9a5f33"/>
+      <!-- eyes -->
+      <g class="eyes-open"><ellipse cx="72" cy="98" rx="7" ry="9" fill="#2b1b12"/><ellipse cx="128" cy="98" rx="7" ry="9" fill="#2b1b12"/><circle cx="74.5" cy="94" r="2.8" fill="#fff"/><circle cx="130.5" cy="94" r="2.8" fill="#fff"/></g>
+      <g class="eyes-happy" fill="none" stroke="#2b1b12" stroke-width="4" stroke-linecap="round"><path d="M62 102 Q72 90 82 102"/><path d="M118 102 Q128 90 138 102"/></g>
+      <g class="eyes-sad" fill="none" stroke="#2b1b12" stroke-width="4" stroke-linecap="round"><path d="M62 96 L82 104"/><path d="M62 104 L82 96"/><path d="M118 96 L138 104"/><path d="M118 104 L138 96"/></g>
+      <!-- nose + mouth -->
+      <ellipse cx="100" cy="112" rx="10" ry="7" fill="#3a241a"/><ellipse cx="97" cy="110" rx="3" ry="1.8" fill="#8a6a58"/>
+      <g class="mo-smile" fill="none" stroke="#3a241a" stroke-width="3" stroke-linecap="round"><path d="M100 119 V125"/><path d="M100 125 Q91 134 82 126"/><path d="M100 125 Q109 134 118 126"/></g>
+      <g class="mo-open"><path d="M84 124 Q100 148 116 124 Z" fill="#7a2a2a" stroke="#3a241a" stroke-width="3" stroke-linejoin="round"/><ellipse cx="100" cy="136" rx="8" ry="5" fill="#ff7b8a"/></g>
+      <g class="mo-sad" fill="none" stroke="#3a241a" stroke-width="3" stroke-linecap="round"><path d="M100 119 V124"/><path d="M86 134 Q100 122 114 134"/></g>
+    </g>
+  </g>
+</svg>
+</div>
   </div>
 
   <div class="hands">
@@ -240,7 +317,7 @@ function render() {
 const COMBO_LEVELS = [ // min streak, label, css class
   [30, 'PERFECT', 'l3'], [15, 'GREAT', 'l2'], [5, 'GOOD', '']
 ];
-let combo = 0, bestCombo = 0, hits = 0, misses = 0, startedAt = 0, finishedAt = 0;
+let combo = 0, bestCombo = 0, hits = 0, misses = 0, startedAt = 0, finishedAt = 0, moodTimer = null;
 
 function showCombo() {
   const el = $('combo');
@@ -269,18 +346,20 @@ function press(side) {
   const delta = ok ? COIN_PER_ACTION : -COIN_PER_ACTION;
   coins = Math.min(MAX_COINS, Math.max(0, Math.round((coins + delta) * 100) / 100));
   const c = $('coin');
-  c.classList.remove('pop', 'sad'); void c.offsetWidth;
+  c.classList.remove('pop', 'sad', 'happy', 'raise-l', 'raise-r'); void c.offsetWidth;
   const f = document.createElement('div'); f.className = 'float' + (ok ? '' : ' neg');
   f.textContent = (ok ? '+' : '-') + COIN_PER_ACTION;
   f.style.left = (40 + Math.random() * 50) + '%'; f.style.top = '40%';
   $('stage').appendChild(f); setTimeout(() => f.remove(), 800);
   if (ok) {
     hits++; combo++; bestCombo = Math.max(bestCombo, combo);
-    c.classList.add('pop'); c.classList.toggle('hot', combo >= 5);
+    c.classList.add('pop', 'happy', side === 'L' ? 'raise-l' : 'raise-r'); c.classList.toggle('hot', combo >= 5);
+    clearTimeout(moodTimer); moodTimer = setTimeout(() => c.classList.remove('happy', 'raise-l', 'raise-r'), 420);
     coinRain(combo >= 15 ? 3 : combo >= 5 ? 2 : 1);
   } else {
     misses++; combo = 0; if (before > 0) penalized++;
     c.classList.add('sad'); c.classList.remove('hot');
+    clearTimeout(moodTimer); moodTimer = setTimeout(() => c.classList.remove('sad'), 650);
     const b = $(side === 'L' ? 'btnL' : 'btnR');
     b.classList.remove('target'); b.classList.add('wrong');
     setTimeout(() => b.classList.remove('wrong'), 250);
@@ -297,7 +376,7 @@ function startRound() {
   coins = 0; timeLeft = ROUND_SECONDS; running = true;
   combo = bestCombo = hits = misses = penalized = 0; startedAt = Date.now();
   sidP = API_URL ? api('/api/start', { deviceId }).then(r => r.sid).catch(() => null) : null;
-  $('combo').className = ''; $('warn').classList.remove('show'); $('coin').classList.remove('hot', 'sad');
+  $('combo').className = ''; $('warn').classList.remove('show'); $('coin').classList.remove('hot', 'sad', 'happy', 'cheer', 'raise-l', 'raise-r');
   $('start').style.display = 'none';
   $('btnL').disabled = $('btnR').disabled = false;
   $('hint').textContent = 'Tap or tilt your phone toward the green hand!';
@@ -338,6 +417,9 @@ function endRound() {
   $('btnL').classList.remove('target', 'wrong'); $('btnR').classList.remove('target', 'wrong');
   $('warn').classList.remove('show'); $('combo').classList.remove('show');
   lastWon = coins >= MAX_COINS - 1e-9;
+  clearTimeout(moodTimer);
+  $('coin').classList.remove('happy', 'raise-l', 'raise-r', 'sad', 'hot');
+  $('coin').classList.add(lastWon ? 'cheer' : 'sad');
   const secs = Math.max(1, (finishedAt - startedAt) / 1000);
   const speed = hits / secs, total = hits + misses;
   $('ovTitle').textContent = lastWon ? '🎉 You got it!' : "⏱ Time's up!";
@@ -388,6 +470,7 @@ async function showReward() {
 function reset() {
   $('rw').classList.remove('show'); $('ov').classList.remove('show');
   $('share').textContent = 'Share with friends';
+  $('coin').classList.remove('cheer', 'sad', 'happy', 'hot');
   coins = 0; timeLeft = ROUND_SECONDS; running = false;
   $('start').style.display = 'block';
   $('hint').textContent = 'Max reward is 1 coin per round.';
