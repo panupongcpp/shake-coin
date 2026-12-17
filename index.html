@@ -96,7 +96,7 @@
   .hands.playing .hand:not(.target):not(.wrong) { filter:grayscale(.5) brightness(.75); }
   .hand.wrong { background:linear-gradient(180deg,#ff8a8a,#e11d1d); color:#fff; box-shadow:0 6px 0 #8f1010, 0 0 28px rgba(225,29,29,.9); animation:buzz .25s; }
   .hand.wrong .lbl::after { content:' ✗'; }
-  #cue { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:64px; font-weight:900; color:#fff; text-shadow:0 4px 0 rgba(0,0,0,.3); opacity:0; pointer-events:none; }
+  #cue { position:absolute; z-index:5; left:50%; top:50%; transform:translate(-50%,-50%); font-size:72px; -webkit-text-stroke:2px #b8260e; font-weight:900; color:#fff; text-shadow:0 4px 0 rgba(0,0,0,.3); opacity:0; pointer-events:none; }
   #cue.show { animation:cuepop .9s; }
   @keyframes cuepop { 0%{opacity:0; transform:translate(-50%,-50%) scale(.4)} 20%{opacity:1; transform:translate(-50%,-50%) scale(1.1)} 70%{opacity:1} 100%{opacity:0; transform:translate(-50%,-50%) scale(1.3)} }
   @keyframes buzz { 0%,100%{translate:0} 25%{translate:-6px} 75%{translate:6px} }
