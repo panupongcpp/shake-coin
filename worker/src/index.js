@@ -12,7 +12,6 @@ const MAX_COINS = 1.0;
 const ROUND_SECONDS = 25;
 const GRACE_SECONDS = 4;       // network / clock slack
 const MAX_HITS_PER_SEC = 7;    // plausibility ceiling (humans tap ~4-6/s)
-const REWARDS_PER_DEVICE = 1;  // reward codes a device can win in total
 const LB_SIZE = 50;
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
@@ -100,19 +99,21 @@ async function finish(req, env) {
   const dev = sess.dev || cleanId(b.deviceId);
   const speed = Math.round((hits / Math.max(1, elapsed)) * 100) / 100;
 
-  // reward code
-  let code = null, rewardNote = null;
-  if (won) {
-    const devKey = 'd:' + dev;
-    const given = dev ? Number(await env.KV.get(devKey)) || 0 : 0;
-    if (dev && given >= REWARDS_PER_DEVICE) {
-      rewardNote = 'reward_limit_reached';
+  // reward code: every earned coin counts, capped at MAX_COINS per device per day
+  let code = null, rewardNote = null, rewardCoins = 0;
+  if (coins > 0) {
+    const day = new Date().toISOString().slice(0, 10);
+    const devKey = dev ? `d:${dev}:${day}` : null;
+    const given = devKey ? Number(await env.KV.get(devKey)) || 0 : 0;
+    rewardCoins = Math.max(0, Math.round(Math.min(coins, MAX_COINS - given) * 100) / 100);
+    if (rewardCoins <= 0) {
+      rewardNote = 'daily_limit_reached';
     } else {
       const id = randomId(8);
       const sig = (await hmac(env.SECRET, id)).slice(0, 6);
       code = `SC-${id}-${sig}`;
-      await env.KV.put('r:' + id, JSON.stringify({ name, coins, t: Date.now(), redeemed: false }));
-      if (dev) await env.KV.put(devKey, String(given + 1));
+      await env.KV.put('r:' + id, JSON.stringify({ name, coins: rewardCoins, t: Date.now(), redeemed: false }));
+      if (devKey) await env.KV.put(devKey, String(Math.round((given + rewardCoins) * 100) / 100), { expirationTtl: 60 * 60 * 48 });
     }
   }
 
@@ -124,7 +125,7 @@ async function finish(req, env) {
   await env.KV.put('lb', JSON.stringify(top));
   const rank = top.findIndex(e => e.name === name && e.hits === hits && e.secs === Math.round(elapsed * 10) / 10) + 1;
 
-  return json({ coins, won, code, rewardNote, rank: rank || null, speed });
+  return json({ coins, won, code, rewardCoins, rewardNote, rank: rank || null, speed });
 }
 
 async function leaderboard(env) {

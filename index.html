@@ -248,7 +248,7 @@
 
   <button id="start">▶ Start</button>
   <button id="lbBtn" style="display:none;background:transparent;border:1px solid var(--line);color:#fff;border-radius:12px;padding:9px;font-weight:600;cursor:pointer">🏆 Leaderboard</button>
-  <div class="hint" id="hint">Max reward is 1 coin per round.</div>
+  <div class="hint" id="hint">Every correct tap earns coins · max 1 coin per round.</div>
 </div>
 
 <div class="overlay" id="intro">
@@ -262,7 +262,7 @@
     <ol class="steps">
       <li>Tap <b>or tilt your phone</b> toward the <b style="color:#16a34a">GREEN</b> button.</li>
       <li>Correct = <b>+<span class="cpa"></span> coin</b>. Wrong = <b>-<span class="cpa"></span> coin</b> and combo resets.</li>
-      <li>Reach <b class="goal"></b> within <b class="secs"></b> seconds to win!</li>
+      <li>You keep every coin you earn in <b class="secs"></b> seconds — up to <b class="goal"></b> max.</li>
     </ol>
     <input id="nick" maxlength="16" placeholder="Your nickname" autocomplete="off"
       style="width:100%;padding:12px;border-radius:12px;border:1px solid #d9b98a;font-size:16px;margin:0 0 12px;text-align:center;user-select:text;-webkit-user-select:text">
@@ -320,7 +320,7 @@ const $ = id => document.getElementById(id);
 
 let coins = 0, timeLeft = ROUND_SECONDS, running = false, timerId = null, lastShake = 0, sensorOn = false;
 const maxActions = Math.round(MAX_COINS / COIN_PER_ACTION);
-$('rule').innerHTML = `Tap the <b style="color:#8cf5a6">GREEN</b> button <b>${maxActions} times</b> in <b>${ROUND_SECONDS}s</b> to win <b>${MAX_COINS} coin</b><br>Wrong button = <b>-${COIN_PER_ACTION} coin</b>`;
+$('rule').innerHTML = `Tap the <b style="color:#8cf5a6">GREEN</b> button: <b>+${COIN_PER_ACTION}</b> coin each · wrong = <b>-${COIN_PER_ACTION}</b><br><b>${ROUND_SECONDS}s</b> per round · max <b>${MAX_COINS} coin</b>`;
 let target = 'L';
 function setTarget() {
   target = Math.random() < 0.5 ? 'L' : 'R';
@@ -455,10 +455,10 @@ function endRound() {
   lastWon = coins >= MAX_COINS - 1e-9;
   clearTimeout(moodTimer);
   $('coin').classList.remove('happy', 'raise-l', 'raise-r', 'sad', 'hot');
-  $('coin').classList.add(lastWon ? 'cheer' : 'sad');
+  $('coin').classList.add(lastWon ? 'cheer' : coins > 0 ? 'happy' : 'sad');
   const secs = Math.max(1, (finishedAt - startedAt) / 1000);
   const speed = hits / secs, total = hits + misses;
-  $('ovTitle').textContent = lastWon ? '🎉 You got it!' : "⏱ Time's up!";
+  $('ovTitle').textContent = lastWon ? '🎉 Max reached!' : "⏱ Time's up!";
   $('sHits').textContent = hits;
   $('sMiss').textContent = misses;
   $('sCombo').textContent = bestCombo;
@@ -477,26 +477,27 @@ function endRound() {
 async function showReward() {
   $('ov').classList.remove('show');
   const code = $('code'); code.style.display = 'none';
-  let won = lastWon, shownCoins = lastWon ? MAX_COINS : coins, msg, serverCode = null, title;
+  let shownCoins = coins, msg, serverCode = null, title;
   if (API_URL) {
     $('rwTitle').textContent = 'Verifying…'; $('rwCoins').textContent = ''; $('rwMsg').textContent = 'Checking your result with the server.';
     $('rw').classList.add('show');
     try {
       const r = await resultP;
-      won = r.won; shownCoins = r.coins; serverCode = r.code;
-      if (won && serverCode) msg = `You reached ${MAX_COINS} coin — reward verified!`;
-      else if (won) msg = r.rewardNote === 'reward_limit_reached' ? 'You already claimed a reward on this device.' : 'Reward unavailable.';
-      else msg = `Reach ${MAX_COINS.toFixed(2)} coins to win the reward. Try again!`;
+      shownCoins = r.rewardCoins != null ? r.rewardCoins : r.coins; serverCode = r.code;
+      if (serverCode) msg = r.rewardCoins < r.coins
+        ? `You earned ${r.coins.toFixed(2)} coins, but only ${r.rewardCoins.toFixed(2)} fits today's ${MAX_COINS}-coin limit. Reward verified!`
+        : 'Reward verified! Show this code to claim your coins.';
+      else if (r.coins <= 0) msg = 'No coins this round. Try again!';
+      else msg = r.rewardNote === 'daily_limit_reached' ? `You already got today's max of ${MAX_COINS} coin on this device. Come back tomorrow!` : 'Reward unavailable.';
     } catch (e) {
-      won = false; shownCoins = 0; title = 'Could not verify';
+      shownCoins = 0; title = 'Could not verify';
       msg = e.message === 'rejected' ? 'The server rejected this result.' : "Couldn't reach the server. Please play again.";
     }
   } else {
-    msg = won ? `You reached ${MAX_COINS} coin — reward unlocked! (offline code, not verifiable)`
-              : `Reach ${MAX_COINS.toFixed(2)} coins to win the reward. Try again!`;
-    if (won) serverCode = newCode();
+    msg = coins > 0 ? 'Offline code (not verifiable).' : 'No coins this round. Try again!';
+    if (coins > 0) serverCode = newCode();
   }
-  $('rwTitle').textContent = title || (won ? '🎁 Your reward' : 'Almost there!');
+  $('rwTitle').textContent = title || (shownCoins > 0 ? '🎁 You earned' : 'No reward');
   $('rwCoins').textContent = shownCoins.toFixed(2) + ' coins';
   $('rwMsg').textContent = msg;
   if (serverCode) { code.textContent = serverCode; code.style.display = 'block'; }
@@ -509,7 +510,7 @@ function reset() {
   $('coin').classList.remove('cheer', 'sad', 'happy', 'hot');
   coins = 0; timeLeft = ROUND_SECONDS; running = false;
   $('start').style.display = 'block';
-  $('hint').textContent = 'Max reward is 1 coin per round.';
+  $('hint').textContent = 'Every correct tap earns coins · max 1 coin per round.';
   render();
 }
 
