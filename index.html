@@ -89,8 +89,18 @@
   .hand:active, .hand.down { transform:translateY(5px); box-shadow:0 1px 0 var(--gold3), 0 4px 10px rgba(0,0,0,.25); }
   .hand:disabled { filter:grayscale(.6) opacity(.55); cursor:not-allowed; }
   .hand.left .emoji { transform:scaleX(-1); }
-  .hand.target { background:linear-gradient(180deg,#8cf5a6,#22c55e); color:#06431d; box-shadow:0 6px 0 #138a3c, 0 0 28px rgba(34,197,94,.9); }
+  .hand.target { background:linear-gradient(180deg,#8cf5a6,#22c55e); color:#06431d; box-shadow:0 6px 0 #138a3c, 0 0 28px rgba(34,197,94,.9); animation:beat .5s infinite alternate; }
+  @keyframes beat { to { transform:scale(1.06); } }
+  .hand.target .emoji::after { content:'👆'; position:absolute; left:50%; top:-46px; transform:translateX(-50%); font-size:34px; animation:point .5s infinite alternate; }
+  @keyframes point { to { transform:translateX(-50%) translateY(-10px); } }
+  .hand.target .lbl::after { content:' · TAP!'; }
+  .hand .emoji { position:relative; }
+  .hands.playing .hand:not(.target):not(.wrong) { filter:grayscale(.5) brightness(.75); }
   .hand.wrong { background:linear-gradient(180deg,#ff8a8a,#e11d1d); color:#fff; box-shadow:0 6px 0 #8f1010, 0 0 28px rgba(225,29,29,.9); animation:buzz .25s; }
+  .hand.wrong .lbl::after { content:' ✗'; }
+  #cue { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:64px; font-weight:900; color:#fff; text-shadow:0 4px 0 rgba(0,0,0,.3); opacity:0; pointer-events:none; }
+  #cue.show { animation:cuepop .9s; }
+  @keyframes cuepop { 0%{opacity:0; transform:translate(-50%,-50%) scale(.4)} 20%{opacity:1; transform:translate(-50%,-50%) scale(1.1)} 70%{opacity:1} 100%{opacity:0; transform:translate(-50%,-50%) scale(1.3)} }
   @keyframes buzz { 0%,100%{translate:0} 25%{translate:-6px} 75%{translate:6px} }
   .float.neg { color:#ffb3b3; }
 
@@ -162,6 +172,7 @@
   <div class="stage" id="stage">
     <div id="combo"></div>
     <div id="warn">⏰ Last 5 seconds! Hurry!</div>
+    <div id="cue"></div>
     <div id="coin" role="img" aria-label="Cute dog mascot">
 <svg viewBox="0 0 200 270" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" stroke-linecap="round">
   <ellipse cx="100" cy="262" rx="54" ry="7" fill="rgba(0,0,0,.22)"/>
@@ -203,9 +214,9 @@
 </div>
   </div>
 
-  <div class="hands">
-    <button class="hand left" id="btnL" disabled><span class="emoji">🫲</span>LEFT</button>
-    <button class="hand right" id="btnR" disabled><span class="emoji">🫱</span>RIGHT</button>
+  <div class="hands" id="hands">
+    <button class="hand left" id="btnL" disabled><span class="emoji">🫲</span><span class="lbl">LEFT</span></button>
+    <button class="hand right" id="btnR" disabled><span class="emoji">🫱</span><span class="lbl">RIGHT</span></button>
   </div>
 
   <button id="start">▶ Start</button>
@@ -289,7 +300,9 @@ function setTarget() {
   target = Math.random() < 0.5 ? 'L' : 'R';
   $('btnL').classList.toggle('target', running && target === 'L');
   $('btnR').classList.toggle('target', running && target === 'R');
+  $('hands').classList.toggle('playing', running);
 }
+function cue(text) { const c = $('cue'); c.textContent = text; c.classList.remove('show'); void c.offsetWidth; c.classList.add('show'); }
 $('start').textContent = `▶ Start (${ROUND_SECONDS}s)`;
 
 function render() {
@@ -359,6 +372,15 @@ function press(side) {
   else setTimeout(() => { if (running) setTarget(); }, 260);
 }
 
+function countdownStart() {
+  if (running) return;
+  $('start').disabled = true;
+  $('hint').innerHTML = 'Get ready — tap only the <b style="color:#8cf5a6">GREEN</b> hand!';
+  let n = 3;
+  const tick = () => { if (n > 0) { cue(String(n)); n--; setTimeout(tick, 800); } else { $('start').disabled = false; startRound(); } };
+  tick();
+}
+
 function startRound() {
   coins = 0; timeLeft = ROUND_SECONDS; running = true;
   combo = bestCombo = hits = misses = penalized = 0; startedAt = Date.now();
@@ -366,8 +388,9 @@ function startRound() {
   $('combo').className = ''; $('warn').classList.remove('show'); $('coin').classList.remove('hot', 'sad', 'happy', 'cheer', 'raise-l', 'raise-r');
   $('start').style.display = 'none';
   $('btnL').disabled = $('btnR').disabled = false;
-  $('hint').textContent = 'Tap or tilt your phone toward the green hand!';
+  $('hint').innerHTML = 'Tap the <b style="color:#8cf5a6">GREEN</b> hand with 👆 (or tilt your phone that way)';
   setTarget();
+  cue('TAP GREEN 👆');
   render();
   timerId = setInterval(() => {
     timeLeft--; render();
@@ -526,7 +549,7 @@ $('enable').onclick = async () => {
     sensorOn = true; $('enable').style.display = 'none'; $('hint').textContent = 'Tilt enabled ✔';
   } catch (err) { $('hint').textContent = 'Could not enable sensor (needs HTTPS).'; }
 };
-$('start').onclick = startRound;
+$('start').onclick = countdownStart;
 $('again').onclick = reset;
 render();
 </script>
