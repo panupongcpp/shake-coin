@@ -83,6 +83,41 @@
   .code { margin:12px 0; padding:12px; border:2px dashed var(--gold2); border-radius:14px; font-size:22px; font-weight:800; letter-spacing:3px; display:none; user-select:all; -webkit-user-select:all; }
   .modal p { margin:4px 0 14px; font-size:14px; color:#7a5a30; }
   .modal button { background:var(--bg2); color:#fff; box-shadow:0 4px 0 var(--bg3); }
+  .modal button.ghost { background:transparent; color:#7a5a30; box-shadow:none; border:1px solid #d9b98a; margin-top:10px; font-size:15px; }
+
+  /* combo badge + last-5s banner */
+  #combo { position:absolute; left:0; top:4px; padding:4px 14px 4px 10px; border-radius:0 12px 12px 0; font-style:italic; font-weight:900;
+           font-size:24px; line-height:1.1; background:linear-gradient(90deg,#3bb54a,#8cf5a6); color:#fff; opacity:0; transform:translateX(-100%);
+           transition:transform .2s, opacity .2s; text-shadow:0 2px 0 rgba(0,0,0,.25); }
+  #combo small { display:block; font-size:12px; font-weight:700; font-style:normal; opacity:.95; }
+  #combo.show { opacity:1; transform:none; }
+  #combo.l2 { background:linear-gradient(90deg,#f59e0b,#ffe27a); }
+  #combo.l3 { background:linear-gradient(90deg,#e11d8f,#ff8ad0); }
+  #combo.bump { animation:pop .25s; }
+  #warn { position:absolute; top:-6px; left:50%; transform:translateX(-50%) scale(.8); background:rgba(0,0,0,.72); padding:8px 16px; border-radius:12px;
+          font-weight:800; font-size:15px; white-space:nowrap; opacity:0; pointer-events:none; transition:.2s; }
+  #warn.show { opacity:1; transform:translateX(-50%) scale(1); }
+  .rain { position:absolute; top:-20px; font-size:28px; pointer-events:none; animation:fall .7s ease-in forwards; }
+  @keyframes fall { to { transform:translateY(var(--dy,200px)) scale(.6); opacity:.2; } }
+  #coin.hot { box-shadow:0 0 40px 10px rgba(255,226,122,.8), inset 0 -8px 16px rgba(0,0,0,.18), inset 0 6px 12px rgba(255,255,255,.5); }
+  #coin.sad { animation:buzz .25s; filter:saturate(.4); }
+
+  /* tutorial */
+  .demo { display:flex; justify-content:center; gap:14px; margin:10px 0 6px; }
+  .demo .h { width:84px; padding:12px 0 8px; border-radius:18px; font-size:12px; font-weight:800; background:linear-gradient(180deg,var(--gold1),var(--gold2)); color:#7a4d00; box-shadow:0 4px 0 var(--gold3); }
+  .demo .h span { display:block; font-size:36px; line-height:1.1; }
+  .demo .h.g { background:linear-gradient(180deg,#8cf5a6,#22c55e); color:#06431d; box-shadow:0 4px 0 #138a3c, 0 0 20px rgba(34,197,94,.9); animation:pulse .6s infinite alternate; }
+  .phone { font-size:52px; display:inline-block; animation:tilt 1.6s infinite ease-in-out; transform-origin:50% 80%; }
+  @keyframes tilt { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-28deg)} 75%{transform:rotate(28deg)} }
+  .steps { text-align:left; font-size:14px; color:#5a3d12; margin:8px 0 14px; padding-left:20px; }
+  .steps li { margin:4px 0; }
+
+  /* summary stats */
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0 6px; }
+  .grid2 div { background:#fff; border:1px solid #f0d9b5; border-radius:14px; padding:10px 6px; }
+  .grid2 b { display:block; font-size:28px; color:var(--bg2); font-variant-numeric:tabular-nums; }
+  .grid2 span { font-size:12px; color:#7a5a30; }
+  .tier { display:inline-block; padding:3px 12px; border-radius:999px; background:#e5e7eb; font-weight:800; font-size:13px; color:#374151; }
 </style>
 </head>
 <body>
@@ -99,7 +134,11 @@
   <div class="bar"><div id="fill"></div></div>
   <div id="progress"></div>
 
-  <div class="stage" id="stage"><div id="coin">$</div></div>
+  <div class="stage" id="stage">
+    <div id="combo"></div>
+    <div id="warn">⏰ Last 5 seconds! Hurry!</div>
+    <div id="coin">$</div>
+  </div>
 
   <div class="hands">
     <button class="hand left" id="btnL" disabled><span class="emoji">🫲</span>LEFT</button>
@@ -111,13 +150,47 @@
   <div class="hint" id="hint">Max reward is 1 coin per round.</div>
 </div>
 
+<div class="overlay" id="intro">
+  <div class="modal">
+    <h2>How to play</h2>
+    <div class="demo">
+      <div class="h"><span style="transform:scaleX(-1)">🫲</span>LEFT</div>
+      <div class="h g"><span>🫱</span>RIGHT</div>
+    </div>
+    <div class="phone">📱</div>
+    <ol class="steps">
+      <li>Tap <b>or tilt your phone</b> toward the <b style="color:#16a34a">GREEN</b> hand.</li>
+      <li>Right = <b>+<span class="cpa"></span> coin</b>. Wrong = <b>-<span class="cpa"></span></b> and combo resets.</li>
+      <li>Reach <b class="goal"></b> within <b class="secs"></b> seconds to win!</li>
+    </ol>
+    <button id="gotit">Got it — let's go!</button>
+  </div>
+</div>
+
+<!-- Step 1: summary -->
 <div class="overlay" id="ov">
   <div class="modal">
     <h2 id="ovTitle"></h2>
-    <div class="big" id="ovCoins"></div>
-    <p id="ovMsg"></p>
+    <span class="tier" id="tier"></span>
+    <div class="grid2">
+      <div><b id="sHits">0</b><span>correct hits</span></div>
+      <div><b id="sSpeed">0</b><span>hits / second</span></div>
+      <div><b id="sCombo">0</b><span>best combo</span></div>
+      <div><b id="sAcc">0%</b><span>accuracy</span></div>
+    </div>
+    <button id="next">Next</button>
+  </div>
+</div>
+
+<!-- Step 2: reward -->
+<div class="overlay" id="rw">
+  <div class="modal">
+    <h2 id="rwTitle"></h2>
+    <div class="big" id="rwCoins"></div>
+    <p id="rwMsg"></p>
     <div class="code" id="code"></div>
     <button id="again">Play again</button>
+    <button id="share" class="ghost">Share with friends</button>
   </div>
 </div>
 
@@ -153,21 +226,54 @@ function render() {
 }
 
 // side: 'L' | 'R' (tap or tilt)
+const COMBO_LEVELS = [ // min streak, label, css class
+  [30, 'PERFECT', 'l3'], [15, 'GREAT', 'l2'], [5, 'GOOD', '']
+];
+let combo = 0, bestCombo = 0, hits = 0, misses = 0, startedAt = 0, finishedAt = 0;
+
+function showCombo() {
+  const el = $('combo');
+  const lvl = COMBO_LEVELS.find(l => combo >= l[0]);
+  if (combo < 2) { el.classList.remove('show'); return; }
+  el.className = 'show ' + (lvl ? lvl[2] : '');
+  el.innerHTML = `${lvl ? lvl[1] : 'NICE'}<small>x${combo} combo</small>`;
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
+
+function coinRain(n) {
+  const stage = $('stage'), h = stage.clientHeight;
+  for (let i = 0; i < n; i++) {
+    const r = document.createElement('div'); r.className = 'rain'; r.textContent = '🪙';
+    r.style.left = (35 + Math.random() * 30) + '%';
+    r.style.setProperty('--dy', (h * 0.45) + 'px');
+    r.style.animationDelay = (i * 0.06) + 's';
+    stage.appendChild(r); setTimeout(() => r.remove(), 1000);
+  }
+}
+
 function press(side) {
   if (!running) return;
-  const ok = !side || side === target;
+  const ok = side === target;
   const delta = ok ? COIN_PER_ACTION : -COIN_PER_ACTION;
   coins = Math.min(MAX_COINS, Math.max(0, Math.round((coins + delta) * 100) / 100));
-  const c = $('coin'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+  const c = $('coin');
+  c.classList.remove('pop', 'sad'); void c.offsetWidth;
   const f = document.createElement('div'); f.className = 'float' + (ok ? '' : ' neg');
   f.textContent = (ok ? '+' : '-') + COIN_PER_ACTION;
   f.style.left = (40 + Math.random() * 50) + '%'; f.style.top = '40%';
   $('stage').appendChild(f); setTimeout(() => f.remove(), 800);
-  if (!ok) {
+  if (ok) {
+    hits++; combo++; bestCombo = Math.max(bestCombo, combo);
+    c.classList.add('pop'); c.classList.toggle('hot', combo >= 5);
+    coinRain(combo >= 15 ? 3 : combo >= 5 ? 2 : 1);
+  } else {
+    misses++; combo = 0;
+    c.classList.add('sad'); c.classList.remove('hot');
     const b = $(side === 'L' ? 'btnL' : 'btnR');
     b.classList.remove('target'); b.classList.add('wrong');
     setTimeout(() => b.classList.remove('wrong'), 250);
   }
+  showCombo();
   if (navigator.vibrate) navigator.vibrate(ok ? 15 : [60, 40, 60]);
   render();
   if (coins >= MAX_COINS) { endRound(); return; }
@@ -177,38 +283,75 @@ function press(side) {
 
 function startRound() {
   coins = 0; timeLeft = ROUND_SECONDS; running = true;
+  combo = bestCombo = hits = misses = 0; startedAt = Date.now();
+  $('combo').className = ''; $('warn').classList.remove('show'); $('coin').classList.remove('hot', 'sad');
   $('start').style.display = 'none';
   $('btnL').disabled = $('btnR').disabled = false;
   $('hint').textContent = 'Tap or tilt your phone toward the green hand!';
   setTarget();
   render();
-  timerId = setInterval(() => { timeLeft--; render(); if (timeLeft <= 0) endRound(); }, 1000);
+  timerId = setInterval(() => {
+    timeLeft--; render();
+    if (timeLeft === 5) { $('warn').classList.add('show'); setTimeout(() => $('warn').classList.remove('show'), 2500); }
+    if (timeLeft <= 0) endRound();
+  }, 1000);
 }
 
 function newCode() { return 'SHAKE-' + Math.random().toString(36).slice(2, 8).toUpperCase(); }
 
+let lastWon = false;
 function endRound() {
   if (!running) return;
-  running = false; clearInterval(timerId);
+  running = false; clearInterval(timerId); finishedAt = Date.now();
   $('btnL').disabled = $('btnR').disabled = true;
   $('btnL').classList.remove('target', 'wrong'); $('btnR').classList.remove('target', 'wrong');
-  const won = coins >= MAX_COINS - 1e-9;
-  $('ovTitle').textContent = won ? '🎉 You got it!' : "⏱ Time's up!";
-  $('ovCoins').textContent = coins.toFixed(2) + ' coins';
-  $('ovMsg').textContent = won ? 'You reached the max — 1 coin reward unlocked.'
-                               : `You needed ${MAX_COINS.toFixed(2)} coins to win the reward. Try again!`;
-  const code = $('code');
-  if (won) { code.textContent = newCode(); code.style.display = 'block'; } else code.style.display = 'none';
+  $('warn').classList.remove('show'); $('combo').classList.remove('show');
+  lastWon = coins >= MAX_COINS - 1e-9;
+  const secs = Math.max(1, (finishedAt - startedAt) / 1000);
+  const speed = hits / secs, total = hits + misses;
+  $('ovTitle').textContent = lastWon ? '🎉 You got it!' : "⏱ Time's up!";
+  $('sHits').textContent = hits;
+  $('sSpeed').textContent = speed.toFixed(2);
+  $('sCombo').textContent = bestCombo;
+  $('sAcc').textContent = (total ? Math.round(hits / total * 100) : 0) + '%';
+  $('tier').textContent = speed >= 2.5 ? '🥇 Gold player' : speed >= 1.5 ? '🥈 Silver player' : '🥉 Bronze player';
   $('ov').classList.add('show');
 }
 
-function reset() {
+function showReward() {
   $('ov').classList.remove('show');
+  $('rwTitle').textContent = lastWon ? '🎁 Your reward' : 'Almost there!';
+  $('rwCoins').textContent = (lastWon ? MAX_COINS : coins).toFixed(2) + ' coins';
+  $('rwMsg').textContent = lastWon ? `You reached ${MAX_COINS} coin — reward unlocked!`
+                                   : `Reach ${MAX_COINS.toFixed(2)} coins to win the reward. Try again!`;
+  const code = $('code');
+  if (lastWon) { code.textContent = newCode(); code.style.display = 'block'; } else code.style.display = 'none';
+  $('rw').classList.add('show');
+}
+
+function reset() {
+  $('rw').classList.remove('show'); $('ov').classList.remove('show');
+  $('share').textContent = 'Share with friends';
   coins = 0; timeLeft = ROUND_SECONDS; running = false;
   $('start').style.display = 'block';
   $('hint').textContent = 'Max reward is 1 coin per round.';
   render();
 }
+
+$('next').onclick = showReward;
+$('share').onclick = async () => {
+  const data = { title: 'Shake Coin', text: `I played Shake Coin — ${hits} hits, best combo x${bestCombo}! Can you beat me?`, url: location.href };
+  try {
+    if (navigator.share) await navigator.share(data);
+    else { await navigator.clipboard.writeText(`${data.text} ${data.url}`); $('share').textContent = 'Link copied ✔'; }
+  } catch (e) {}
+};
+// Tutorial
+document.querySelectorAll('.cpa').forEach(e => e.textContent = COIN_PER_ACTION);
+document.querySelector('.goal').textContent = `${MAX_COINS} coin`;
+document.querySelector('.secs').textContent = ROUND_SECONDS;
+$('intro').classList.add('show');
+$('gotit').onclick = () => $('intro').classList.remove('show');
 
 // Buttons (pointerdown = instant response, supports multi-touch for both hands)
 for (const [id, side] of [['btnL', 'L'], ['btnR', 'R']]) {
