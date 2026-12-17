@@ -91,8 +91,6 @@
   .hand.left .emoji { transform:scaleX(-1); }
   .hand.target { background:linear-gradient(180deg,#8cf5a6,#22c55e); color:#06431d; box-shadow:0 6px 0 #138a3c, 0 0 28px rgba(34,197,94,.9); animation:beat .5s infinite alternate; }
   @keyframes beat { to { transform:scale(1.06); } }
-  .hand.target .emoji::after { content:'👆'; position:absolute; left:50%; top:-46px; transform:translateX(-50%); font-size:34px; animation:point .5s infinite alternate; }
-  @keyframes point { to { transform:translateX(-50%) translateY(-10px); } }
   .hand.target .lbl::after { content:' · TAP!'; }
   .hand .emoji { position:relative; }
   .hands.playing .hand:not(.target):not(.wrong) { filter:grayscale(.5) brightness(.75); }
@@ -388,9 +386,9 @@ function startRound() {
   $('combo').className = ''; $('warn').classList.remove('show'); $('coin').classList.remove('hot', 'sad', 'happy', 'cheer', 'raise-l', 'raise-r');
   $('start').style.display = 'none';
   $('btnL').disabled = $('btnR').disabled = false;
-  $('hint').innerHTML = 'Tap the <b style="color:#8cf5a6">GREEN</b> hand with 👆 (or tilt your phone that way)';
+  $('hint').innerHTML = 'Tap the <b style="color:#8cf5a6">GREEN</b> hand (or tilt your phone that way)';
   setTarget();
-  cue('TAP GREEN 👆');
+  cue('TAP GREEN!');
   render();
   timerId = setInterval(() => {
     timeLeft--; render();
