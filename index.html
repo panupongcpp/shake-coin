@@ -146,6 +146,7 @@
 
   <button id="start">▶ Start</button>
   <button id="enable">Enable phone tilt</button>
+  <button id="lbBtn" style="display:none;background:transparent;border:1px solid var(--line);color:#fff;border-radius:12px;padding:9px;font-weight:600;cursor:pointer">🏆 Leaderboard</button>
   <div class="hint" id="hint">Max reward is 1 coin per round.</div>
 </div>
 
@@ -162,7 +163,17 @@
       <li>Right = <b>+<span class="cpa"></span> coin</b>. Wrong = <b>-<span class="cpa"></span></b> and combo resets.</li>
       <li>Reach <b class="goal"></b> within <b class="secs"></b> seconds to win!</li>
     </ol>
+    <input id="nick" maxlength="16" placeholder="Your nickname" autocomplete="off"
+      style="width:100%;padding:12px;border-radius:12px;border:1px solid #d9b98a;font-size:16px;margin:0 0 12px;text-align:center;user-select:text;-webkit-user-select:text">
     <button id="gotit">Got it — let's go!</button>
+  </div>
+</div>
+
+<div class="overlay" id="lb">
+  <div class="modal">
+    <h2>🏆 Leaderboard</h2>
+    <ol class="steps" id="lbList" style="padding-left:26px"><li>Loading…</li></ol>
+    <button id="lbClose">Close</button>
   </div>
 </div>
 
@@ -197,6 +208,7 @@
 // ---- Config ----
 const COIN_PER_ACTION = 0.02;
 const MAX_COINS       = 1.00;   // hard cap per round: reaching it = 1 coin reward
+const API_URL         = '';     // e.g. 'https://shake-coin-api.<you>.workers.dev' (empty = offline mode, unverified codes)
 const ROUND_SECONDS   = 25;
 const TILT_DEG        = 25;     // tilt angle that counts as a left/right tilt
 const TILT_RESET_DEG  = 10;     // return to within this angle before the next tilt counts
@@ -253,6 +265,7 @@ function coinRain(n) {
 function press(side) {
   if (!running) return;
   const ok = side === target;
+  const before = coins;
   const delta = ok ? COIN_PER_ACTION : -COIN_PER_ACTION;
   coins = Math.min(MAX_COINS, Math.max(0, Math.round((coins + delta) * 100) / 100));
   const c = $('coin');
@@ -266,7 +279,7 @@ function press(side) {
     c.classList.add('pop'); c.classList.toggle('hot', combo >= 5);
     coinRain(combo >= 15 ? 3 : combo >= 5 ? 2 : 1);
   } else {
-    misses++; combo = 0;
+    misses++; combo = 0; if (before > 0) penalized++;
     c.classList.add('sad'); c.classList.remove('hot');
     const b = $(side === 'L' ? 'btnL' : 'btnR');
     b.classList.remove('target'); b.classList.add('wrong');
@@ -282,7 +295,8 @@ function press(side) {
 
 function startRound() {
   coins = 0; timeLeft = ROUND_SECONDS; running = true;
-  combo = bestCombo = hits = misses = 0; startedAt = Date.now();
+  combo = bestCombo = hits = misses = penalized = 0; startedAt = Date.now();
+  sidP = API_URL ? api('/api/start', { deviceId }).then(r => r.sid).catch(() => null) : null;
   $('combo').className = ''; $('warn').classList.remove('show'); $('coin').classList.remove('hot', 'sad');
   $('start').style.display = 'none';
   $('btnL').disabled = $('btnR').disabled = false;
@@ -297,6 +311,24 @@ function startRound() {
 }
 
 function newCode() { return 'SHAKE-' + Math.random().toString(36).slice(2, 8).toUpperCase(); }
+
+// ---- Backend (optional): leaderboard + server-verified reward codes ----
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+let deviceId = store.get('sc.dev') || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+store.set('sc.dev', deviceId);
+let playerName = store.get('sc.name') || '';
+async function api(path, body) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(API_URL + path, body
+      ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal }
+      : { signal: ctl.signal });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || 'http_' + r.status), { data: j });
+    return j;
+  } finally { clearTimeout(t); }
+}
+let sidP = null, resultP = null, penalized = 0;
 
 let lastWon = false;
 function endRound() {
@@ -313,18 +345,43 @@ function endRound() {
   $('sSpeed').textContent = speed.toFixed(2);
   $('sCombo').textContent = bestCombo;
   $('sAcc').textContent = (total ? Math.round(hits / total * 100) : 0) + '%';
-  $('tier').textContent = speed >= 2.5 ? '🥇 Gold player' : speed >= 1.5 ? '🥈 Silver player' : '🥉 Bronze player';
+  const tierText = speed >= 2.5 ? '🥇 Gold player' : speed >= 1.5 ? '🥈 Silver player' : '🥉 Bronze player';
+  $('tier').textContent = tierText;
   $('ov').classList.add('show');
+  if (API_URL) {
+    resultP = Promise.resolve(sidP).then(sid => sid
+      ? api('/api/finish', { sid, name: playerName || 'Player', hits, misses: penalized, bestCombo, deviceId })
+      : Promise.reject(new Error('no_session')));
+    resultP.then(r => { if (r.rank) $('tier').textContent = tierText + ` · Rank #${r.rank}`; }).catch(() => {});
+  }
 }
 
-function showReward() {
+async function showReward() {
   $('ov').classList.remove('show');
-  $('rwTitle').textContent = lastWon ? '🎁 Your reward' : 'Almost there!';
-  $('rwCoins').textContent = (lastWon ? MAX_COINS : coins).toFixed(2) + ' coins';
-  $('rwMsg').textContent = lastWon ? `You reached ${MAX_COINS} coin — reward unlocked!`
-                                   : `Reach ${MAX_COINS.toFixed(2)} coins to win the reward. Try again!`;
-  const code = $('code');
-  if (lastWon) { code.textContent = newCode(); code.style.display = 'block'; } else code.style.display = 'none';
+  const code = $('code'); code.style.display = 'none';
+  let won = lastWon, shownCoins = lastWon ? MAX_COINS : coins, msg, serverCode = null, title;
+  if (API_URL) {
+    $('rwTitle').textContent = 'Verifying…'; $('rwCoins').textContent = ''; $('rwMsg').textContent = 'Checking your result with the server.';
+    $('rw').classList.add('show');
+    try {
+      const r = await resultP;
+      won = r.won; shownCoins = r.coins; serverCode = r.code;
+      if (won && serverCode) msg = `You reached ${MAX_COINS} coin — reward verified!`;
+      else if (won) msg = r.rewardNote === 'reward_limit_reached' ? 'You already claimed a reward on this device.' : 'Reward unavailable.';
+      else msg = `Reach ${MAX_COINS.toFixed(2)} coins to win the reward. Try again!`;
+    } catch (e) {
+      won = false; shownCoins = 0; title = 'Could not verify';
+      msg = e.message === 'rejected' ? 'The server rejected this result.' : "Couldn't reach the server. Please play again.";
+    }
+  } else {
+    msg = won ? `You reached ${MAX_COINS} coin — reward unlocked! (offline code, not verifiable)`
+              : `Reach ${MAX_COINS.toFixed(2)} coins to win the reward. Try again!`;
+    if (won) serverCode = newCode();
+  }
+  $('rwTitle').textContent = title || (won ? '🎁 Your reward' : 'Almost there!');
+  $('rwCoins').textContent = shownCoins.toFixed(2) + ' coins';
+  $('rwMsg').textContent = msg;
+  if (serverCode) { code.textContent = serverCode; code.style.display = 'block'; }
   $('rw').classList.add('show');
 }
 
@@ -350,7 +407,25 @@ document.querySelectorAll('.cpa').forEach(e => e.textContent = COIN_PER_ACTION);
 document.querySelector('.goal').textContent = `${MAX_COINS} coin`;
 document.querySelector('.secs').textContent = ROUND_SECONDS;
 $('intro').classList.add('show');
-$('gotit').onclick = () => $('intro').classList.remove('show');
+$('nick').value = playerName;
+$('gotit').onclick = () => {
+  playerName = $('nick').value.trim().slice(0, 16) || playerName || 'Player';
+  store.set('sc.name', playerName);
+  $('intro').classList.remove('show');
+};
+if (API_URL) {
+  $('lbBtn').style.display = 'block';
+  $('lbBtn').onclick = async () => {
+    const list = $('lbList'); list.innerHTML = '<li>Loading…</li>'; $('lb').classList.add('show');
+    try {
+      const { top } = await api('/api/leaderboard');
+      list.innerHTML = '';
+      if (!top.length) list.innerHTML = '<li>No scores yet — be the first!</li>';
+      top.forEach(e => { const li = document.createElement('li'); li.textContent = `${e.name} — ${e.coins.toFixed(2)} coins · ${e.hits} hits · ${e.secs}s`; list.appendChild(li); });
+    } catch (e) { list.innerHTML = '<li>Could not load leaderboard.</li>'; }
+  };
+  $('lbClose').onclick = () => $('lb').classList.remove('show');
+}
 
 // Buttons (pointerdown = instant response, supports multi-touch for both hands)
 for (const [id, side] of [['btnL', 'L'], ['btnR', 'R']]) {
