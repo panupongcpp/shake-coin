@@ -243,7 +243,6 @@
   </div>
 
   <button id="start">▶ Start</button>
-  <button id="enable">Enable phone tilt</button>
   <button id="lbBtn" style="display:none;background:transparent;border:1px solid var(--line);color:#fff;border-radius:12px;padding:9px;font-weight:600;cursor:pointer">🏆 Leaderboard</button>
   <div class="hint" id="hint">Max reward is 1 coin per round.</div>
 </div>
@@ -575,16 +574,19 @@ function onTilt(e) {
   if (tiltArmed && Math.abs(g) > TILT_DEG) { tiltArmed = false; press(g < 0 ? 'L' : 'R'); }
   else if (!tiltArmed && Math.abs(g) < TILT_RESET_DEG) tiltArmed = true;
 }
-$('enable').onclick = async () => {
-  if (!window.DeviceOrientationEvent) { $('hint').textContent = 'No tilt sensor — use the buttons.'; return; }
+// Auto-enable tilt. Android: on load. iOS: needs a user gesture, so we request on the first tap (tutorial / Start).
+async function enableTilt() {
+  if (sensorOn || !window.DeviceOrientationEvent) return;
   try {
     if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-      if (await DeviceOrientationEvent.requestPermission() !== 'granted') { $('hint').textContent = 'Permission denied.'; return; }
+      if (await DeviceOrientationEvent.requestPermission() !== 'granted') return;
     }
     window.addEventListener('deviceorientation', onTilt);
-    sensorOn = true; $('enable').style.display = 'none'; $('hint').textContent = 'Tilt enabled ✔';
-  } catch (err) { $('hint').textContent = 'Could not enable sensor (needs HTTPS).'; }
-};
+    sensorOn = true;
+  } catch (err) {}
+}
+if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function') enableTilt();
+for (const id of ['gotit', 'start']) $(id).addEventListener('pointerdown', enableTilt, { once: false });
 $('start').onclick = countdownStart;
 $('again').onclick = reset;
 render();
