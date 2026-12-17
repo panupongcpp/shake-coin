@@ -40,11 +40,10 @@
 
   .stage { flex:1; display:flex; align-items:center; justify-content:center; position:relative; min-height:0; }
   #coin {
-    width:min(44vw,180px); aspect-ratio:1; border-radius:50%;
-    background:radial-gradient(circle at 32% 28%, var(--gold1), var(--gold2) 55%, var(--gold3));
-    box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 -8px 16px rgba(0,0,0,.18), inset 0 6px 12px rgba(255,255,255,.5);
-    display:flex; align-items:center; justify-content:center; font-size:min(20vw,84px); font-weight:900; color:#a86e00;
-    text-shadow:0 2px 0 rgba(255,255,255,.5);
+    width:min(46vw,190px); aspect-ratio:1; border-radius:50%;
+    background:url(mascot.png) 50% 18%/118% auto no-repeat, #eef4ff;
+    border:6px solid var(--gold2);
+    box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 0 0 3px var(--gold1);
   }
   #coin.pop { animation:pop .25s; }
   @keyframes pop { 0%{transform:scale(1) rotate(0)} 40%{transform:scale(1.12) rotate(-10deg)} 100%{transform:scale(1) rotate(0)} }
@@ -99,7 +98,7 @@
   #warn.show { opacity:1; transform:translateX(-50%) scale(1); }
   .rain { position:absolute; top:-20px; font-size:28px; pointer-events:none; animation:fall .7s ease-in forwards; }
   @keyframes fall { to { transform:translateY(var(--dy,200px)) scale(.6); opacity:.2; } }
-  #coin.hot { box-shadow:0 0 40px 10px rgba(255,226,122,.8), inset 0 -8px 16px rgba(0,0,0,.18), inset 0 6px 12px rgba(255,255,255,.5); }
+  #coin.hot { box-shadow:0 0 40px 10px rgba(255,226,122,.8), inset 0 0 0 3px var(--gold1); }
   #coin.sad { animation:buzz .25s; filter:saturate(.4); }
 
   /* tutorial */
@@ -137,7 +136,7 @@
   <div class="stage" id="stage">
     <div id="combo"></div>
     <div id="warn">⏰ Last 5 seconds! Hurry!</div>
-    <div id="coin">$</div>
+    <div id="coin" role="img" aria-label="mascot"></div>
   </div>
 
   <div class="hands">
