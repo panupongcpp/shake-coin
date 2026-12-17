@@ -151,6 +151,25 @@
   .grid2 b { display:block; font-size:28px; color:var(--bg2); font-variant-numeric:tabular-nums; }
   .grid2 span { font-size:12px; color:#7a5a30; }
   .tier { display:inline-block; padding:3px 12px; border-radius:999px; background:#e5e7eb; font-weight:800; font-size:13px; color:#374151; }
+
+  /* leaderboard */
+  .lb-list { max-height:min(58vh,440px); overflow-y:auto; margin:6px -6px 12px; padding:0 6px; text-align:left; }
+  .lb-empty { text-align:center; color:#7a5a30; padding:18px 0; }
+  .lb-tier { border-radius:16px; padding:6px; margin-bottom:10px; background:#fff; border:1px solid #f0d9b5; }
+  .lb-head { display:flex; justify-content:space-between; align-items:baseline; padding:6px 10px 8px; font-weight:900; font-size:15px; letter-spacing:.3px; }
+  .lb-head small { font-weight:600; font-size:11px; opacity:.75; }
+  .lb-tier.gold   { background:linear-gradient(180deg,#fff8dc,#fff); border-color:#f3c76b; } .lb-tier.gold .lb-head { color:#9a6b00; }
+  .lb-tier.silver { background:linear-gradient(180deg,#f3f4f6,#fff); border-color:#cbd5e1; } .lb-tier.silver .lb-head { color:#4b5563; }
+  .lb-tier.bronze { background:linear-gradient(180deg,#fbe9dc,#fff); border-color:#e4b596; } .lb-tier.bronze .lb-head { color:#8a4b1f; }
+  .lb-row { display:grid; grid-template-columns:34px 1fr auto; grid-template-areas:"rank name coins" "rank sub coins"; align-items:center; column-gap:8px;
+            padding:8px 10px; border-radius:12px; background:rgba(255,255,255,.7); margin-top:4px; }
+  .lb-row.me { outline:2px solid var(--bg2); background:#fff2ea; }
+  .lb-rank { grid-area:rank; font-weight:900; font-size:18px; text-align:center; color:#6b4a22; }
+  .lb-name { grid-area:name; font-weight:800; font-size:15px; color:#3b2300; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lb-name em { font-style:normal; font-size:11px; color:var(--bg2); }
+  .lb-sub { grid-area:sub; font-size:11px; color:#8a6a40; }
+  .lb-coins { grid-area:coins; font-weight:900; font-size:20px; color:var(--bg2); font-variant-numeric:tabular-nums; text-align:right; line-height:1; }
+  .lb-coins small { display:block; font-size:10px; font-weight:600; color:#8a6a40; }
 </style>
 </head>
 <body>
@@ -245,7 +264,7 @@
 <div class="overlay" id="lb">
   <div class="modal">
     <h2>🏆 Leaderboard</h2>
-    <ol class="steps" id="lbList" style="padding-left:26px"><li>Loading…</li></ol>
+    <div id="lbList" class="lb-list"><div class="lb-empty">Loading…</div></div>
     <button id="lbClose">Close</button>
   </div>
 </div>
@@ -507,13 +526,36 @@ $('gotit').onclick = () => {
 if (API_URL) {
   $('lbBtn').style.display = 'block';
   $('lbBtn').onclick = async () => {
-    const list = $('lbList'); list.innerHTML = '<li>Loading…</li>'; $('lb').classList.add('show');
+    const list = $('lbList'); list.innerHTML = '<div class="lb-empty">Loading…</div>'; $('lb').classList.add('show');
     try {
       const { top } = await api('/api/leaderboard');
+      // best run per player
+      const best = new Map();
+      for (const e of top) { const b = best.get(e.name); if (!b || e.coins > b.coins || (e.coins === b.coins && e.secs < b.secs)) best.set(e.name, e); }
+      const rows = [...best.values()].sort((a, z) => z.coins - a.coins || a.secs - z.secs);
+      const tierOf = e => e.coins >= MAX_COINS - 1e-9 ? 'gold' : e.coins >= MAX_COINS / 2 ? 'silver' : 'bronze';
+      const meta = { gold: ['🥇', 'Gold', `Reached ${MAX_COINS} coin`], silver: ['🥈', 'Silver', `${(MAX_COINS / 2).toFixed(2)}+ coins`], bronze: ['🥉', 'Bronze', 'Keep going!'] };
       list.innerHTML = '';
-      if (!top.length) list.innerHTML = '<li>No scores yet — be the first!</li>';
-      top.forEach(e => { const li = document.createElement('li'); li.textContent = `${e.name} — ${e.coins.toFixed(2)} coins · ${e.hits} hits · ${e.secs}s`; list.appendChild(li); });
-    } catch (e) { list.innerHTML = '<li>Could not load leaderboard.</li>'; }
+      if (!rows.length) { list.innerHTML = '<div class="lb-empty">No scores yet — be the first!</div>'; return; }
+      let rank = 0;
+      for (const tier of ['gold', 'silver', 'bronze']) {
+        const group = rows.filter(e => tierOf(e) === tier);
+        if (!group.length) continue;
+        const sec = document.createElement('div'); sec.className = 'lb-tier ' + tier;
+        sec.innerHTML = `<div class="lb-head"><span>${meta[tier][0]} ${meta[tier][1]}</span><small>${meta[tier][2]}</small></div>`;
+        for (const e of group) {
+          rank++;
+          const me = e.name === playerName;
+          const row = document.createElement('div'); row.className = 'lb-row' + (me ? ' me' : '');
+          row.innerHTML = `<span class="lb-rank">${rank <= 3 ? ['🥇','🥈','🥉'][rank - 1] : rank}</span>
+            <span class="lb-name">${e.name.replace(/[<>&]/g, '')}${me ? ' <em>(you)</em>' : ''}</span>
+            <span class="lb-coins">${e.coins.toFixed(2)}<small>coins</small></span>
+            <span class="lb-sub">${e.hits} hits · ${e.secs}s</span>`;
+          sec.appendChild(row);
+        }
+        list.appendChild(sec);
+      }
+    } catch (e) { list.innerHTML = '<div class="lb-empty">Could not load leaderboard.</div>'; }
   };
   $('lbClose').onclick = () => $('lb').classList.remove('show');
 }
