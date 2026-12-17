@@ -257,7 +257,7 @@
     <div class="phone">📱</div>
     <ol class="steps">
       <li>Tap <b>or tilt your phone</b> toward the <b style="color:#16a34a">GREEN</b> button.</li>
-      <li>Right = <b>+<span class="cpa"></span> coin</b>. Wrong = <b>-<span class="cpa"></span></b> and combo resets.</li>
+      <li>Correct = <b>+<span class="cpa"></span> coin</b>. Wrong = <b>-<span class="cpa"></span> coin</b> and combo resets.</li>
       <li>Reach <b class="goal"></b> within <b class="secs"></b> seconds to win!</li>
     </ol>
     <input id="nick" maxlength="16" placeholder="Your nickname" autocomplete="off"
@@ -316,7 +316,7 @@ const $ = id => document.getElementById(id);
 
 let coins = 0, timeLeft = ROUND_SECONDS, running = false, timerId = null, lastShake = 0, sensorOn = false;
 const maxActions = Math.round(MAX_COINS / COIN_PER_ACTION);
-$('rule').innerHTML = `Tap or tilt to the <b style="color:#8cf5a6">GREEN</b> hand <b>${maxActions} times</b> in <b>${ROUND_SECONDS}s</b> to win <b>${MAX_COINS} coin</b><br>Wrong hand = <b>-${COIN_PER_ACTION} coin</b>`;
+$('rule').innerHTML = `Tap the <b style="color:#8cf5a6">GREEN</b> button <b>${maxActions} times</b> in <b>${ROUND_SECONDS}s</b> to win <b>${MAX_COINS} coin</b><br>Wrong button = <b>-${COIN_PER_ACTION} coin</b>`;
 let target = 'L';
 function setTarget() {
   target = Math.random() < 0.5 ? 'L' : 'R';
@@ -397,7 +397,7 @@ function press(side) {
 function countdownStart() {
   if (running) return;
   $('start').disabled = true;
-  $('hint').innerHTML = 'Get ready — tap only the <b style="color:#8cf5a6">GREEN</b> hand!';
+  $('hint').innerHTML = 'Get ready — tap only the <b style="color:#8cf5a6">GREEN</b> button!';
   let n = 3;
   const tick = () => { if (n > 0) { cue(String(n)); n--; setTimeout(tick, 800); } else { $('start').disabled = false; startRound(); } };
   tick();
@@ -410,7 +410,7 @@ function startRound() {
   $('combo').className = ''; $('warn').classList.remove('show'); $('coin').classList.remove('hot', 'sad', 'happy', 'cheer', 'raise-l', 'raise-r');
   $('start').style.display = 'none';
   $('btnL').disabled = $('btnR').disabled = false;
-  $('hint').innerHTML = 'Tap the <b style="color:#8cf5a6">GREEN</b> hand (or tilt your phone that way)';
+  $('hint').innerHTML = 'Tap the <b style="color:#8cf5a6">GREEN</b> button (or tilt your phone that way)';
   setTarget();
   cue('TAP GREEN!');
   render();
