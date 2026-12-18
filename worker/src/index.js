@@ -7,8 +7,16 @@
 //   POST /api/redeem       {code}  header: x-admin-key       -> {ok}
 //
 // Keep these in sync with the values in index.html.
-const COIN_PER_ACTION = 0.02;
 const MAX_COINS = 1.0;
+const POINTS_PER_COIN = 200;
+const MAX_POINTS = MAX_COINS * POINTS_PER_COIN;
+const MULT_STEPS = [[30, 4], [20, 3], [10, 2], [0, 1]]; // combo >= n -> multiplier
+// Upper bound on points for a given number of correct taps (all in one unbroken combo).
+function maxPointsFor(hits) {
+  let p = 0;
+  for (let c = 1; c <= hits; c++) p += MULT_STEPS.find(s => c >= s[0])[1];
+  return p;
+}
 const ROUND_SECONDS = 25;
 const GRACE_SECONDS = 4;       // network / clock slack
 const MAX_HITS_PER_SEC = 7;    // plausibility ceiling (humans tap ~4-6/s)
@@ -87,13 +95,15 @@ async function finish(req, env) {
 
   const elapsed = (Date.now() - sess.t) / 1000;
   const hits = num(b.hits, 1000), misses = num(b.misses, 1000), bestCombo = num(b.bestCombo, hits);
+  const points = num(b.points, MAX_POINTS);
   const plausible =
     elapsed <= ROUND_SECONDS + GRACE_SECONDS &&
     hits + misses <= (elapsed + 1) * MAX_HITS_PER_SEC &&
-    bestCombo <= hits;
+    bestCombo <= hits &&
+    points <= maxPointsFor(hits);
   if (!plausible) return json({ error: 'rejected', reason: 'implausible_result' }, 422);
 
-  const coins = Math.min(MAX_COINS, Math.max(0, Math.round((hits - misses) * COIN_PER_ACTION * 100) / 100));
+  const coins = Math.min(MAX_COINS, Math.floor(points / POINTS_PER_COIN * 100) / 100);
   const won = coins >= MAX_COINS - 1e-9;
   const name = cleanName(b.name);
   const dev = sess.dev || cleanId(b.deviceId);
@@ -119,8 +129,9 @@ async function finish(req, env) {
 
   // leaderboard (read-modify-write; fine for small events, use Durable Objects for heavy traffic)
   const lb = JSON.parse((await env.KV.get('lb')) || '[]');
-  lb.push({ name, coins, hits, speed, bestCombo, secs: Math.round(elapsed * 10) / 10, t: Date.now() });
-  lb.sort((a, z) => z.coins - a.coins || a.secs - z.secs || z.hits - a.hits);
+  lb.push({ name, coins, points, hits, speed, bestCombo, secs: Math.round(elapsed * 10) / 10, t: Date.now() });
+  const pts = e => e.points != null ? e.points : Math.round(e.coins * MAX_POINTS);
+  lb.sort((a, z) => pts(z) - pts(a) || a.secs - z.secs || z.hits - a.hits);
   const top = lb.slice(0, LB_SIZE);
   await env.KV.put('lb', JSON.stringify(top));
   const rank = top.findIndex(e => e.name === name && e.hits === hits && e.secs === Math.round(elapsed * 10) / 10) + 1;
@@ -130,7 +141,7 @@ async function finish(req, env) {
 
 async function leaderboard(env) {
   const lb = JSON.parse((await env.KV.get('lb')) || '[]');
-  return json({ top: lb.slice(0, 20).map(({ name, coins, hits, speed, bestCombo, secs }) => ({ name, coins, hits, speed, bestCombo, secs })) });
+  return json({ top: lb.slice(0, 20).map(({ name, coins, points, hits, speed, bestCombo, secs }) => ({ name, coins, points, hits, speed, bestCombo, secs })) });
 }
 
 async function checkCode(code, env) {

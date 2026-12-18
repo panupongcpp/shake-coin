@@ -190,7 +190,7 @@
   </header>
 
   <div class="stats">
-    <div class="stat"><div class="label">Coins</div><div class="value" id="coins">0.00</div></div>
+    <div class="stat"><div class="label">Score</div><div class="value" id="coins">0</div></div>
     <div class="stat"><div class="label">Time</div><div class="value" id="timer">25</div></div>
   </div>
   <div class="bar"><div id="fill"></div></div>
@@ -261,8 +261,8 @@
     <div class="phone">📱</div>
     <ol class="steps">
       <li>Tap <b>or tilt your phone</b> toward the <b style="color:#16a34a">GREEN</b> button.</li>
-      <li>Correct = <b>+<span class="cpa"></span> coin</b>. Wrong = <b>-<span class="cpa"></span> coin</b> and combo resets.</li>
-      <li>You keep every coin you earn in <b class="secs"></b> seconds — up to <b class="goal"></b> max.</li>
+      <li>Correct tap = <b>+1 pt</b>. Keep the combo going: <b>10 → x2, 20 → x3, 30 → x4</b> points per tap.</li><li>Wrong = <b>-<span class="pen"></span> pts</b> and combo resets.</li>
+      <li><b class="ppc"></b> pts = 1 coin, up to <b class="goal"></b> max in <b class="secs"></b> seconds.</li>
     </ol>
     <input id="nick" maxlength="16" placeholder="Your nickname" autocomplete="off"
       style="width:100%;padding:12px;border-radius:12px;border:1px solid #d9b98a;font-size:16px;margin:0 0 12px;text-align:center;user-select:text;-webkit-user-select:text">
@@ -307,8 +307,11 @@
 
 <script>
 // ---- Config ----
-const COIN_PER_ACTION = 0.02;
-const MAX_COINS       = 1.00;   // hard cap per round: reaching it = 1 coin reward
+const MAX_COINS       = 1.00;   // max reward per round
+const POINTS_PER_COIN = 200;    // 200 pts = 1 coin (so 200 pts is the cap)
+const MAX_POINTS      = Math.round(MAX_COINS * POINTS_PER_COIN);
+const WRONG_PENALTY   = 2;      // points lost on a wrong tap (combo also resets)
+const MULT_STEPS      = [[30, 4, 'PERFECT', 'l3'], [20, 3, 'GREAT', 'l2'], [10, 2, 'GOOD', ''], [0, 1, 'NICE', '']]; // [combo >=, multiplier, label, css]
 const API_URL         = 'https://shake-coin-api.panupongcpp.workers.dev';     // e.g. 'https://shake-coin-api.<you>.workers.dev' (empty = offline mode, unverified codes)
 const ROUND_SECONDS   = 25;
 const TILT_DEG        = 25;     // tilt angle that counts as a left/right tilt
@@ -316,11 +319,11 @@ const TILT_RESET_DEG  = 10;     // return to within this angle before the next t
 // ----------------
 
 const $ = id => document.getElementById(id);
+const stepFor = c => MULT_STEPS.find(s => c >= s[0]);
+const coinsFor = p => Math.min(MAX_COINS, Math.floor(p / POINTS_PER_COIN * 100) / 100);
 
-
-let coins = 0, timeLeft = ROUND_SECONDS, running = false, timerId = null, lastShake = 0, sensorOn = false;
-const maxActions = Math.round(MAX_COINS / COIN_PER_ACTION);
-$('rule').innerHTML = `Tap the <b style="color:#8cf5a6">GREEN</b> button: <b>+${COIN_PER_ACTION}</b> coin each · wrong = <b>-${COIN_PER_ACTION}</b><br><b>${ROUND_SECONDS}s</b> per round · max <b>${MAX_COINS} coin</b>`;
+let coins = 0, points = 0, timeLeft = ROUND_SECONDS, running = false, timerId = null, lastShake = 0, sensorOn = false;
+$('rule').innerHTML = `Tap the <b style="color:#8cf5a6">GREEN</b> button · combo 10/20/30 = <b>x2/x3/x4</b> pts<br>Wrong = <b>-${WRONG_PENALTY}</b> pts · <b>${MAX_POINTS} pts = ${MAX_COINS} coin</b> (max) · ${ROUND_SECONDS}s`;
 let target = 'L';
 function setTarget() {
   target = Math.random() < 0.5 ? 'L' : 'R';
@@ -332,25 +335,22 @@ function cue(text) { const c = $('cue'); c.textContent = text; c.classList.remov
 $('start').textContent = `▶ Start (${ROUND_SECONDS}s)`;
 
 function render() {
-  $('coins').textContent = coins.toFixed(2);
-  $('fill').style.width = Math.min(100, coins / MAX_COINS * 100) + '%';
-  $('progress').textContent = `${coins.toFixed(2)} / ${MAX_COINS.toFixed(2)} coins`;
+  $('coins').textContent = points;
+  $('fill').style.width = Math.min(100, points / MAX_POINTS * 100) + '%';
+  $('progress').textContent = `${points} / ${MAX_POINTS} pts · ${coins.toFixed(2)} coin`;
   $('timer').textContent = timeLeft;
   $('timer').classList.toggle('low', running && timeLeft <= 5);
 }
 
 // side: 'L' | 'R' (tap or tilt)
-const COMBO_LEVELS = [ // min streak, label, css class
-  [30, 'PERFECT', 'l3'], [15, 'GREAT', 'l2'], [5, 'GOOD', '']
-];
 let combo = 0, bestCombo = 0, hits = 0, misses = 0, startedAt = 0, finishedAt = 0, moodTimer = null;
 
 function showCombo() {
   const el = $('combo');
-  const lvl = COMBO_LEVELS.find(l => combo >= l[0]);
   if (combo < 2) { el.classList.remove('show'); return; }
-  el.className = 'show ' + (lvl ? lvl[2] : '');
-  el.innerHTML = `${lvl ? lvl[1] : 'NICE'}<small>x${combo} combo</small>`;
+  const s = stepFor(combo);
+  el.className = 'show ' + s[3];
+  el.innerHTML = `${s[2]} x${s[1]}<small>${combo} combo</small>`;
   el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
 }
 
@@ -368,22 +368,23 @@ function coinRain(n) {
 function press(side) {
   if (!running) return;
   const ok = side === target;
-  const before = coins;
-  const delta = ok ? COIN_PER_ACTION : -COIN_PER_ACTION;
-  coins = Math.min(MAX_COINS, Math.max(0, Math.round((coins + delta) * 100) / 100));
+  let gain;
+  if (ok) { combo++; gain = stepFor(combo)[1]; points = Math.min(MAX_POINTS, points + gain); }
+  else { gain = -Math.min(points, WRONG_PENALTY); points += gain; }
+  coins = coinsFor(points);
   const c = $('coin');
   c.classList.remove('pop', 'sad', 'happy', 'raise-l', 'raise-r'); void c.offsetWidth;
   const f = document.createElement('div'); f.className = 'float' + (ok ? '' : ' neg');
-  f.textContent = (ok ? '+' : '-') + COIN_PER_ACTION;
+  f.textContent = (ok ? '+' : '') + gain;
   f.style.left = (40 + Math.random() * 50) + '%'; f.style.top = '40%';
   $('stage').appendChild(f); setTimeout(() => f.remove(), 800);
   if (ok) {
-    hits++; combo++; bestCombo = Math.max(bestCombo, combo);
-    c.classList.add('pop', 'happy', side === 'L' ? 'raise-l' : 'raise-r'); c.classList.toggle('hot', combo >= 5);
+    hits++; bestCombo = Math.max(bestCombo, combo);
+    c.classList.add('pop', 'happy', side === 'L' ? 'raise-l' : 'raise-r'); c.classList.toggle('hot', combo >= 10);
     clearTimeout(moodTimer); moodTimer = setTimeout(() => c.classList.remove('happy', 'raise-l', 'raise-r'), 420);
-    coinRain(combo >= 15 ? 3 : combo >= 5 ? 2 : 1);
+    coinRain(gain);
   } else {
-    misses++; combo = 0; if (before > 0) penalized++;
+    misses++; combo = 0;
     c.classList.add('sad'); c.classList.remove('hot');
     clearTimeout(moodTimer); moodTimer = setTimeout(() => c.classList.remove('sad'), 650);
     const b = $(side === 'L' ? 'btnL' : 'btnR');
@@ -393,7 +394,7 @@ function press(side) {
   showCombo();
   if (navigator.vibrate) navigator.vibrate(ok ? 15 : [60, 40, 60]);
   render();
-  if (coins >= MAX_COINS) { endRound(); return; }
+  if (points >= MAX_POINTS) { endRound(); return; }
   if (ok) setTarget();
   else setTimeout(() => { if (running) setTarget(); }, 260);
 }
@@ -409,7 +410,7 @@ function countdownStart() {
 
 function startRound() {
   coins = 0; timeLeft = ROUND_SECONDS; running = true;
-  combo = bestCombo = hits = misses = penalized = 0; startedAt = Date.now();
+  combo = bestCombo = hits = misses = points = 0; coins = 0; startedAt = Date.now();
   sidP = API_URL ? api('/api/start', { deviceId }).then(r => r.sid).catch(() => null) : null;
   $('combo').className = ''; $('warn').classList.remove('show'); $('coin').classList.remove('hot', 'sad', 'happy', 'cheer', 'raise-l', 'raise-r');
   $('start').style.display = 'none';
@@ -463,12 +464,12 @@ function endRound() {
   $('sMiss').textContent = misses;
   $('sCombo').textContent = bestCombo;
   $('sAcc').textContent = (total ? Math.round(hits / total * 100) : 0) + '%';
-  const tierText = speed >= 2.5 ? '🥇 Gold player' : speed >= 1.5 ? '🥈 Silver player' : '🥉 Bronze player';
+  const tierText = (points >= MAX_POINTS ? '🥇 Gold' : points >= MAX_POINTS / 2 ? '🥈 Silver' : '🥉 Bronze') + ' · ' + points + ' pts';
   $('tier').textContent = tierText;
   $('ov').classList.add('show');
   if (API_URL) {
     resultP = Promise.resolve(sidP).then(sid => sid
-      ? api('/api/finish', { sid, name: playerName || 'Player', hits, misses: penalized, bestCombo, deviceId })
+      ? api('/api/finish', { sid, name: playerName || 'Player', hits, misses, points, bestCombo, deviceId })
       : Promise.reject(new Error('no_session')));
     resultP.then(r => { if (r.rank) $('tier').textContent = tierText + ` · Rank #${r.rank}`; }).catch(() => {});
   }
@@ -523,7 +524,8 @@ $('share').onclick = async () => {
   } catch (e) {}
 };
 // Tutorial
-document.querySelectorAll('.cpa').forEach(e => e.textContent = COIN_PER_ACTION);
+document.querySelector('.pen').textContent = WRONG_PENALTY;
+document.querySelector('.ppc').textContent = POINTS_PER_COIN;
 document.querySelector('.goal').textContent = `${MAX_COINS} coin`;
 document.querySelector('.secs').textContent = ROUND_SECONDS;
 $('intro').classList.add('show');
@@ -541,9 +543,10 @@ if (API_URL) {
       const { top } = await api('/api/leaderboard');
       // best run per player
       const best = new Map();
-      for (const e of top) { const b = best.get(e.name); if (!b || e.coins > b.coins || (e.coins === b.coins && e.secs < b.secs)) best.set(e.name, e); }
-      const rows = [...best.values()].sort((a, z) => z.coins - a.coins || a.secs - z.secs);
-      const tierOf = e => e.coins >= MAX_COINS - 1e-9 ? 'gold' : e.coins >= MAX_COINS / 2 ? 'silver' : 'bronze';
+      const ptsOf = e => e.points != null ? e.points : Math.round(e.coins * MAX_POINTS);
+      for (const e of top) { e.pts = ptsOf(e); const b = best.get(e.name); if (!b || e.pts > b.pts || (e.pts === b.pts && e.secs < b.secs)) best.set(e.name, e); }
+      const rows = [...best.values()].sort((a, z) => z.pts - a.pts || a.secs - z.secs);
+      const tierOf = e => e.pts >= MAX_POINTS ? 'gold' : e.pts >= MAX_POINTS / 2 ? 'silver' : 'bronze';
       const meta = { gold: ['🥇', 'Gold', `Reached ${MAX_COINS} coin`], silver: ['🥈', 'Silver', `${(MAX_COINS / 2).toFixed(2)}+ coins`], bronze: ['🥉', 'Bronze', 'Keep going!'] };
       list.innerHTML = '';
       if (!rows.length) { list.innerHTML = '<div class="lb-empty">No scores yet — be the first!</div>'; return; }
@@ -552,7 +555,7 @@ if (API_URL) {
         const row = document.createElement('div'); row.className = 'lb-row ' + tier + (me ? ' me' : '');
         row.innerHTML = `<span class="lb-rank">${i < 3 ? ['🥇','🥈','🥉'][i] : i + 1}</span>
           <span class="lb-name">${e.name.replace(/[<>&]/g, '')}${me ? ' <em>(you)</em>' : ''}<span class="lb-chip">${meta[tier][1]}</span></span>
-          <span class="lb-coins">${e.coins.toFixed(2)}<small>${e.secs}s</small></span>`;
+          <span class="lb-coins">${e.pts}<small>pts · ${e.secs}s</small></span>`;
         list.appendChild(row);
       });
     } catch (e) { list.innerHTML = '<div class="lb-empty">Could not load leaderboard.</div>'; }
