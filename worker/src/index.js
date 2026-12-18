@@ -104,6 +104,9 @@ async function finish(req, env) {
   if (!plausible) return json({ error: 'rejected', reason: 'implausible_result' }, 422);
 
   const coins = Math.min(MAX_COINS, Math.floor(points / POINTS_PER_COIN * 100) / 100);
+  // Play time: trust the client's own timer (excludes network latency) but never more than the server saw or the round length.
+  const clientSecs = Number(b.secs);
+  const secs = Math.round(Math.min(ROUND_SECONDS, clientSecs > 0 && clientSecs <= elapsed + 0.5 ? clientSecs : elapsed) * 10) / 10;
   const won = coins >= MAX_COINS - 1e-9;
   const name = cleanName(b.name);
   const dev = sess.dev || cleanId(b.deviceId);
@@ -129,12 +132,12 @@ async function finish(req, env) {
 
   // leaderboard (read-modify-write; fine for small events, use Durable Objects for heavy traffic)
   const lb = JSON.parse((await env.KV.get('lb')) || '[]');
-  lb.push({ name, coins, points, hits, speed, bestCombo, secs: Math.round(elapsed * 10) / 10, t: Date.now() });
+  lb.push({ name, coins, points, hits, speed, bestCombo, secs, t: Date.now() });
   const pts = e => e.points != null ? e.points : Math.round(e.coins * MAX_POINTS);
   lb.sort((a, z) => pts(z) - pts(a) || a.secs - z.secs || z.hits - a.hits);
   const top = lb.slice(0, LB_SIZE);
   await env.KV.put('lb', JSON.stringify(top));
-  const rank = top.findIndex(e => e.name === name && e.hits === hits && e.secs === Math.round(elapsed * 10) / 10) + 1;
+  const rank = top.findIndex(e => e.name === name && e.hits === hits && e.secs === secs) + 1;
 
   return json({ coins, won, code, rewardCoins, rewardNote, rank: rank || null, speed });
 }

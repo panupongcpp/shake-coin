@@ -180,8 +180,9 @@
   .gold   .lb-chip { background:#fff1c2; color:#9a6b00; }
   .silver .lb-chip { background:#eceff3; color:#4b5563; }
   .bronze .lb-chip { background:#f8e3d3; color:#8a4b1f; }
-  .lb-coins { font-weight:900; font-size:20px; color:var(--bg2); font-variant-numeric:tabular-nums; flex:none; text-align:right; line-height:1; }
-  .lb-coins small { display:block; font-size:11px; font-weight:700; color:#8a6a40; margin-top:3px; }
+  .lb-coins { font-weight:900; font-size:22px; color:var(--bg2); font-variant-numeric:tabular-nums; flex:none; text-align:right; line-height:1; }
+  .lb-coins .u { font-size:12px; font-weight:800; }
+  .lb-coins small { display:block; font-size:12px; font-weight:700; color:#8a6a40; margin-top:4px; }
   .modal { position:relative; }
   .modal button.mclose { position:absolute; top:10px; right:10px; width:36px; height:36px; padding:0; border-radius:50%; font-size:24px; line-height:1;
     background:rgba(0,0,0,.06); color:#7a5a30; box-shadow:none; border:0; display:grid; place-items:center; }
@@ -548,7 +549,7 @@ function endRound() {
   $('ov').classList.add('show');
   if (API_URL) {
     resultP = Promise.resolve(sidP).then(sid => sid
-      ? api('/api/finish', { sid, name: playerName || 'Player', hits, misses, points, bestCombo, deviceId })
+      ? api('/api/finish', { sid, name: playerName || 'Player', hits, misses, points, bestCombo, deviceId, secs: Math.min(ROUND_SECONDS, (finishedAt - startedAt) / 1000) })
       : Promise.reject(new Error('no_session')));
     resultP.then(r => { if (r.rank) $('tier').textContent = tierText + ` · Rank #${r.rank}`; }).catch(() => {});
   }
@@ -634,7 +635,7 @@ if (API_URL) {
         const row = document.createElement('div'); row.className = 'lb-row ' + tier + (me ? ' me' : '');
         row.innerHTML = `<span class="lb-rank">${i < 3 ? ['🥇','🥈','🥉'][i] : i + 1}</span>
           <span class="lb-name">${e.name.replace(/[<>&]/g, '')}${me ? ' <em>(you)</em>' : ''}<span class="lb-chip">${meta[tier][1]}</span></span>
-          <span class="lb-coins">${e.pts}<small>pts · ${e.secs}s</small></span>`;
+          <span class="lb-coins">${e.pts}<span class="u"> pts</span><small>⏱ ${Math.min(ROUND_SECONDS, e.secs).toFixed(1)}s</small></span>`;
         list.appendChild(row);
       });
     } catch (e) { list.innerHTML = '<div class="lb-empty">Could not load leaderboard.</div>'; }
