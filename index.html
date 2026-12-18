@@ -180,7 +180,10 @@
   .bronze .lb-chip { background:#f8e3d3; color:#8a4b1f; }
   .lb-coins { font-weight:900; font-size:20px; color:var(--bg2); font-variant-numeric:tabular-nums; flex:none; text-align:right; line-height:1; }
   .lb-coins small { display:block; font-size:11px; font-weight:700; color:#8a6a40; margin-top:3px; }
-</style>
+  .modal { position:relative; }
+  .modal button.mclose { position:absolute; top:10px; right:10px; width:36px; height:36px; padding:0; border-radius:50%; font-size:24px; line-height:1;
+    background:rgba(0,0,0,.06); color:#7a5a30; box-shadow:none; border:0; display:grid; place-items:center; }
+  .modal button.mclose:active { transform:scale(.92); box-shadow:none; background:rgba(0,0,0,.12); }</style>
 </head>
 <body>
 <div class="app">
@@ -272,6 +275,7 @@
 
 <div class="overlay" id="lb">
   <div class="modal">
+    <button class="mclose" aria-label="Close">&times;</button>
     <h2>🏆 Leaderboard</h2>
     <div id="lbList" class="lb-list"><div class="lb-empty">Loading…</div></div>
     <button id="lbClose">Close</button>
@@ -281,6 +285,7 @@
 <!-- Step 1: summary -->
 <div class="overlay" id="ov">
   <div class="modal">
+    <button class="mclose" aria-label="Close">&times;</button>
     <h2 id="ovTitle"></h2>
     <span class="tier" id="tier"></span>
     <div class="grid2">
@@ -296,6 +301,7 @@
 <!-- Step 2: reward -->
 <div class="overlay" id="rw">
   <div class="modal">
+    <button class="mclose" aria-label="Close">&times;</button>
     <h2 id="rwTitle"></h2>
     <div class="big" id="rwCoins"></div>
     <p id="rwMsg"></p>
@@ -596,6 +602,10 @@ async function enableTilt() {
 if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function') enableTilt();
 for (const id of ['gotit', 'start']) $(id).addEventListener('pointerdown', enableTilt, { once: false });
 $('start').onclick = countdownStart;
+document.querySelectorAll('.mclose').forEach(b => b.onclick = () => {
+  const ov = b.closest('.overlay');
+  if (ov.id === 'lb') ov.classList.remove('show'); else reset();
+});
 $('again').onclick = reset;
 render();
 </script>
