@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Paw Tap</title>
+<title>Paw Tap!</title>
 <style>
   :root {
     --bg1:#ff7a45; --bg2:#ee4d2d; --bg3:#b8260e;
@@ -23,6 +23,7 @@
 
   header { text-align:center; }
   h1 { margin:0; font-size:26px; letter-spacing:.5px; }
+  .tagline { font-size:17px; font-weight:800; margin-top:2px; }
   .sub { font-size:13px; opacity:.85; margin-top:2px; }
 
   .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -188,13 +189,14 @@
 <body>
 <div class="app">
   <header>
-    <h1>🐾 Paw Tap</h1>
-    <div class="sub" id="rule"></div>
+    <h1>🐾 Paw Tap!</h1>
+    <div class="tagline">How fast are your paws?</div>
+    <div class="sub" id="rule">Follow the green button and tap as fast as you can!</div>
   </header>
 
   <div class="stats">
     <div class="stat"><div class="label">Score</div><div class="value" id="coins">0</div></div>
-    <div class="stat"><div class="label">Time</div><div class="value" id="timer">25</div></div>
+    <div class="stat"><div class="label">Time Left</div><div class="value" id="timer">25</div></div>
   </div>
   <div class="bar"><div id="fill"></div></div>
   <div id="progress"></div>
@@ -329,7 +331,6 @@ const stepFor = c => MULT_STEPS.find(s => c >= s[0]);
 const coinsFor = p => Math.min(MAX_COINS, Math.floor(p / POINTS_PER_COIN * 100) / 100);
 
 let coins = 0, points = 0, timeLeft = ROUND_SECONDS, running = false, timerId = null, lastShake = 0, sensorOn = false;
-$('rule').innerHTML = `Tap the <b style="color:#8cf5a6">GREEN</b> button · combo 10/20/30 = <b>x2/x3/x4</b> pts<br>Wrong = <b>-${WRONG_PENALTY}</b> pts · <b>${MAX_POINTS} pts = ${MAX_COINS} coin</b> (max) · ${ROUND_SECONDS}s`;
 let target = 'L';
 function setTarget() {
   target = Math.random() < 0.5 ? 'L' : 'R';
