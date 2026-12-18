@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Shake Coin</title>
+<title>Paw Tap</title>
 <style>
   :root {
     --bg1:#ff7a45; --bg2:#ee4d2d; --bg3:#b8260e;
@@ -188,7 +188,7 @@
 <body>
 <div class="app">
   <header>
-    <h1>🪙 Shake Coin</h1>
+    <h1>🐾 Paw Tap</h1>
     <div class="sub" id="rule"></div>
   </header>
 
@@ -343,7 +343,7 @@ $('start').textContent = `▶ Start (${ROUND_SECONDS}s)`;
 function render() {
   $('coins').textContent = points;
   $('fill').style.width = Math.min(100, points / MAX_POINTS * 100) + '%';
-  $('progress').textContent = `${points} / ${MAX_POINTS} pts · ${coins.toFixed(2)} coin`;
+  $('progress').textContent = `${points} / ${MAX_POINTS} pts`;
   $('timer').textContent = timeLeft;
   $('timer').classList.toggle('low', running && timeLeft <= 5);
 }
@@ -523,7 +523,7 @@ function reset() {
 
 $('next').onclick = showReward;
 $('share').onclick = async () => {
-  const data = { title: 'Shake Coin', text: `I played Shake Coin — ${hits} hits, best combo x${bestCombo}! Can you beat me?`, url: location.href };
+  const data = { title: 'Paw Tap', text: `I played Paw Tap — ${hits} hits, best combo x${bestCombo}! Can you beat me?`, url: location.href };
   try {
     if (navigator.share) await navigator.share(data);
     else { await navigator.clipboard.writeText(`${data.text} ${data.url}`); $('share').textContent = 'Link copied ✔'; }
