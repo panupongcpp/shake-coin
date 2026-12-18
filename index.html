@@ -186,7 +186,10 @@
   .modal { position:relative; }
   .modal button.mclose { position:absolute; top:10px; right:10px; width:36px; height:36px; padding:0; border-radius:50%; font-size:24px; line-height:1;
     background:rgba(0,0,0,.06); color:#7a5a30; box-shadow:none; border:0; display:grid; place-items:center; }
-  .modal button.mclose:active { transform:scale(.92); box-shadow:none; background:rgba(0,0,0,.12); }</style>
+  .modal button.mclose:active { transform:scale(.92); box-shadow:none; background:rgba(0,0,0,.12); }  .app.jolt { animation:jolt .12s; }
+  @keyframes jolt { 0%{transform:translate(0,0)} 25%{transform:translate(-3px,2px)} 50%{transform:translate(3px,-2px)} 75%{transform:translate(-2px,-1px)} 100%{transform:translate(0,0)} }
+  .app.quake { animation:quake .35s; }
+  @keyframes quake { 0%,100%{transform:translate(0,0) rotate(0)} 15%{transform:translate(-9px,3px) rotate(-1deg)} 30%{transform:translate(8px,-4px) rotate(1deg)} 45%{transform:translate(-7px,2px)} 60%{transform:translate(6px,-2px)} 75%{transform:translate(-4px,1px)} 90%{transform:translate(2px,0)} }</style>
 </head>
 <body>
 <div class="app">
@@ -444,7 +447,12 @@ function iosHaptic() {
   lbl.appendChild(inp); lbl.style.cssText = 'position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden;';
   document.body.appendChild(lbl); lbl.click(); lbl.remove();
 }
+function screenShake(ok) {
+  const a = document.querySelector('.app'); if (!a) return;
+  a.classList.remove('jolt', 'quake'); void a.offsetWidth; a.classList.add(ok ? 'jolt' : 'quake');
+}
 function haptic(ok) {
+  screenShake(ok);
   if (navigator.vibrate) { try { navigator.vibrate(ok ? 40 : [90, 50, 90]); } catch (e) {} return; }
   pendingHaptic = ok;
 }
