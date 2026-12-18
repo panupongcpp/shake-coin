@@ -187,6 +187,7 @@
   .modal button.mclose:active { transform:scale(.92); box-shadow:none; background:rgba(0,0,0,.12); }</style>
 </head>
 <body>
+<label id="hapticLbl" style="position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none" aria-hidden="true"><input type="checkbox" switch id="haptic" tabindex="-1"></label>
 <div class="app">
   <header>
     <h1>🐾 Paw Tap!</h1>
@@ -372,6 +373,14 @@ function coinRain(n) {
   }
 }
 
+// Haptics: Android uses the Vibration API; iOS Safari (18+) has no Vibration API,
+// but toggling a native <input switch> via its label fires the system haptic.
+function haptic(ok) {
+  if (navigator.vibrate) { navigator.vibrate(ok ? 35 : [80, 50, 80]); return; }
+  const lbl = document.getElementById('hapticLbl');
+  if (lbl) { lbl.click(); if (!ok) setTimeout(() => lbl.click(), 90); }
+}
+
 function press(side) {
   if (!running) return;
   const ok = side === target;
@@ -399,7 +408,7 @@ function press(side) {
     setTimeout(() => b.classList.remove('wrong'), 250);
   }
   showCombo();
-  if (navigator.vibrate) navigator.vibrate(ok ? 15 : [60, 40, 60]);
+  haptic(ok);
   render();
   if (points >= MAX_POINTS) { endRound(); return; }
   if (ok) setTarget();
