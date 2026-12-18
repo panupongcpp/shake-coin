@@ -189,7 +189,6 @@
   .modal button.mclose:active { transform:scale(.92); box-shadow:none; background:rgba(0,0,0,.12); }</style>
 </head>
 <body>
-<label id="hapticLbl" style="position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none" aria-hidden="true"><input type="checkbox" switch id="haptic" tabindex="-1"></label>
 <div class="app">
   <header>
     <button id="mute" aria-label="Toggle sound">🔊</button>
@@ -436,10 +435,23 @@ const Sound = (() => {
 
 // Haptics: Android uses the Vibration API; iOS Safari (18+) has no Vibration API,
 // but toggling a native <input switch> via its label fires the system haptic.
+// iOS only grants the haptic inside a real user-activation event (touchend / click), not on pointerdown,
+// so for iOS we remember the result on pointerdown and fire the haptic on touchend.
+let pendingHaptic = null;
+function iosHaptic() {
+  const lbl = document.createElement('label'), inp = document.createElement('input');
+  inp.type = 'checkbox'; inp.setAttribute('switch', '');
+  lbl.appendChild(inp); lbl.style.cssText = 'position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden;';
+  document.body.appendChild(lbl); lbl.click(); lbl.remove();
+}
 function haptic(ok) {
-  if (navigator.vibrate) { navigator.vibrate(ok ? 35 : [80, 50, 80]); return; }
-  const lbl = document.getElementById('hapticLbl');
-  if (lbl) { lbl.click(); if (!ok) setTimeout(() => lbl.click(), 90); }
+  if (navigator.vibrate) { try { navigator.vibrate(ok ? 40 : [90, 50, 90]); } catch (e) {} return; }
+  pendingHaptic = ok;
+}
+function flushHaptic() {
+  if (pendingHaptic === null) return;
+  const ok = pendingHaptic; pendingHaptic = null;
+  iosHaptic(); if (!ok) setTimeout(iosHaptic, 120);
 }
 
 function press(side) {
@@ -648,6 +660,8 @@ for (const [id, side] of [['btnL', 'L'], ['btnR', 'R']]) {
   const b = $(id);
   b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('down'); press(side); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => b.classList.remove('down'));
+  b.addEventListener('touchend', flushHaptic);
+  b.addEventListener('click', flushHaptic);
 }
 document.addEventListener('keydown', e => {
   if (e.repeat) return;
