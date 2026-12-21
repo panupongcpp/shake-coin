@@ -202,6 +202,18 @@
   .tcell.cur { outline:3px solid var(--orange); outline-offset:1px; }
   .tnote { font-size:12px; color:#7a5a30; margin:4px 0 12px; }
 
+  /* rank prize table */
+  .ptable { border:3px solid var(--brown); border-radius:14px; overflow:hidden; background:#fff; margin:4px 0; }
+  .ptable table { width:100%; border-collapse:collapse; font-size:13px; }
+  .ptable th { background:var(--brown); color:#fff; font-weight:600; padding:5px 4px; }
+  .ptable td { padding:5px 4px; border-top:1px solid #ecd3ad; text-align:center; }
+  .ptable td + td, .ptable th + th { border-left:1px solid #ecd3ad; }
+  .ptable tr.top td { color:#d0302a; font-weight:800; }
+  .ptable tr.cur td { background:#ffe1b8; font-weight:800; }
+  .period { font-size:12px; color:#7a5a30; margin:6px 0 12px; font-weight:600; }
+  .myres { margin:6px 0 4px; padding:10px; border:3px solid var(--brown); border-radius:14px; background:linear-gradient(180deg,#ffd27a,#ffb347); font-weight:600; font-size:14px; }
+  .myres b { font-family:var(--display); font-weight:400; font-size:22px; }
+
   /* summary */
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0 12px; }
   .grid2 div { background:#fff; border:3px solid var(--brown); border-radius:14px; padding:8px 6px; }
@@ -338,9 +350,9 @@
     <ol class="steps">
       <li data-i18n-html="how1"></li><li data-i18n-html="how2"></li><li data-i18n-html="how3"></li><li data-i18n-html="how4"></li>
     </ol>
-    <h3 data-i18n="rewardTiers"></h3>
-    <div class="tiers" data-tiers></div>
-    <div class="tnote" data-i18n="noRewardBelow"></div>
+    <h3 data-i18n="prizes"></h3>
+    <div class="ptable" data-prizes></div>
+    <div class="period" data-period></div>
     <input id="nick" class="txt" maxlength="16" autocomplete="off" data-i18n-ph="nickPh" style="margin-bottom:12px">
     <button id="gotit" class="btn" data-i18n="gotit"></button>
   </div>
@@ -366,39 +378,29 @@
     <h2>🏆 <span data-i18n="leaderboard"></span></h2>
     <div class="melabel" data-i18n="yourRank"></div>
     <div class="mecard" id="meCard"></div>
-    <h3 data-i18n="rewardTiers" style="text-align:left;margin-top:0"></h3>
-    <div class="tiers" data-tiers></div>
-    <div class="tnote" data-i18n="noRewardBelow"></div>
+    <h3 data-i18n="prizes" style="text-align:left;margin-top:0"></h3>
+    <div class="ptable" data-prizes></div>
+    <div class="period" data-period></div>
     <div class="lb-head"><h3 data-i18n="top100" style="margin:0"></h3></div>
     <div id="lbList" class="lb-list"></div>
     <button id="lbClose" class="btn" data-i18n="close"></button>
   </div>
 </div>
 
-<!-- Step 1: summary -->
+<!-- Round result (no per-round coins: prizes go by final leaderboard rank) -->
 <div class="overlay" id="ov">
   <div class="modal">
     <button class="mclose" aria-label="Close">&times;</button>
     <h2 id="ovTitle"></h2>
-    <span class="tier" id="tier"></span>
+    <div class="big" id="ovPts"></div>
     <div class="grid2">
       <div><b id="sHits">0</b><span data-i18n="hits"></span></div>
       <div><b id="sMiss">0</b><span data-i18n="wrongHits"></span></div>
       <div><b id="sCombo">0</b><span data-i18n="bestCombo"></span></div>
       <div><b id="sAcc">0%</b><span data-i18n="accuracy"></span></div>
     </div>
-    <button id="next" class="btn" data-i18n="next"></button>
-  </div>
-</div>
-
-<!-- Step 2: reward -->
-<div class="overlay" id="rw">
-  <div class="modal">
-    <button class="mclose" aria-label="Close">&times;</button>
-    <h2 id="rwTitle"></h2>
-    <div class="big" id="rwCoins"></div>
-    <p id="rwMsg"></p>
-    <div class="code" id="code"></div>
+    <div class="myres" id="myRes"></div>
+    <div class="period" data-period></div>
     <button id="again" class="btn" data-i18n="playAgain"></button>
     <div class="row2">
       <button id="homeBtn" class="btn ghost" data-i18n="home"></button>
@@ -410,15 +412,13 @@
 <script>
 // ---- Config (keep in sync with worker/src/index.js) ----
 const MAX_POINTS     = 200;     // round ends at 200 pts
-const DAILY_MAX      = 1;       // max coins per device per day
 const WRONG_PENALTY  = 2;       // points lost on a wrong tap (combo also resets)
 const MULT_STEPS     = [[30, 4, 'PERFECT', 'l3'], [20, 3, 'GREAT', 'l2'], [10, 2, 'GOOD', ''], [0, 1, 'NICE', '']]; // [combo >=, multiplier, label, css]
-const TIERS          = [        // reward per round by score (highest first)
-  { id: 'diamond', icon: '💎', min: 200, coin: 1.00 },
-  { id: 'gold',    icon: '🥇', min: 150, coin: 0.75 },
-  { id: 'silver',  icon: '🥈', min: 100, coin: 0.50 },
-  { id: 'bronze',  icon: '🥉', min: 50,  coin: 0.25 },
+// Prizes go by final leaderboard rank when the campaign ends (no coins per round).
+const PRIZES         = [        // [rank from, rank to, Shopee Coins each]
+  [1, 1, 10000], [2, 2, 5000], [3, 3, 3000], [4, 10, 1000], [11, 50, 600], [51, 100, 120],
 ];
+const CAMPAIGN       = { start: '2026-12-20', end: '2027-01-10' };  // keep in sync with the worker
 const API_URL        = 'https://shake-coin-api.panupongcpp.workers.dev';
 const ROUND_SECONDS  = 25;
 const TILT_DEG       = 25;      // tilt angle that counts as a left/right tilt
@@ -428,74 +428,70 @@ const TILT_RESET_DEG = 10;      // return to within this angle before the next t
 const $ = id => document.getElementById(id);
 const $$ = sel => document.querySelectorAll(sel);
 const stepFor = c => MULT_STEPS.find(s => c >= s[0]);
-const tierFor = p => TIERS.find(t => p >= t.min) || null;
+const prizeFor = r => r ? PRIZES.find(p => r >= p[0] && r <= p[1]) || null : null;
+const fmtN = n => n.toLocaleString('en-US');
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const esc = s => String(s).replace(/[<>&"]/g, '');
 
 // ---- i18n ----
 const I18N = {
   en: {
-    tagline: 'Tap the green · chain combos · win coins!', play: 'PLAY', leaderboard: 'LEADERBOARD', howto: 'How to play', settings: 'Settings',
+    tagline: 'Tap the green · chain combos · top the leaderboard!', play: 'PLAY', leaderboard: 'LEADERBOARD', howto: 'How to play', settings: 'Settings',
     score: 'Score', timeLeft: 'Time Left', left: 'LEFT', right: 'RIGHT', tap: ' · TAP!', warn: '⏰ Last 5 seconds! Hurry!', go: 'TAP GREEN!',
     hintPlay: 'Tap the <b class="g">GREEN</b> button (or tilt your phone that way)', hintReady: 'Get ready — tap only the <b class="g">GREEN</b> button!',
     how1: 'Tap — <b>or tilt your phone</b> — toward the <b class="g">GREEN</b> button.',
     how2: 'Correct = <b>+1 pt</b>. Combo <b>10 / 20 / 30</b> → <b>x2 / x3 / x4</b> per tap.',
     how3: 'Wrong = <b>-{pen} pts</b> and the combo resets.',
     how4: '<b>{secs} seconds</b> per round · ends early at <b>{max} pts</b>.',
-    rewardTiers: 'Reward tiers', noRewardBelow: 'Below 50 pts = no reward · max {d} coin per day', ptsPlus: '{n}+ pts', coinN: '{c} coin',
+    prizes: 'Leaderboard prizes', rankCol: 'Rank', prizeCol: 'Prize', qtyCol: 'Winners', rankN: 'Rank {a}', rankR: 'Rank {a} - {b}',
+    coinsN: '{n} Shopee Coins', qtyN: '{n}', period: 'Campaign period {s} - {e}. Ranked by best score (faster time wins ties).',
+    resRank: 'Your rank now: <b>#{n}</b>', resPrize: 'If the campaign ended now, you would win <b>{c} Shopee Coins</b> 🎁',
+    resNotTop: 'Not in the Top 100 yet — keep playing to win a prize!', resNotBest: 'Your best score still counts: {p} pts',
+    resOffline: "Couldn't save your score. Please check your connection.", resEnded: 'The campaign has ended — new scores are not recorded.', resSaving: 'Saving your score…',
     nickPh: 'Your nickname', gotit: "Got it — let's go!", sound: 'Sound', vibration: 'Vibration', vibSub: 'Vibrate & shake when you tap',
     language: 'Language', nickname: 'Nickname', done: 'Done', close: 'Close',
     yourRank: 'Your rank', notRanked: 'Not in Top 100 yet', noPlay: "You haven't played yet — tap PLAY!", best: 'Best', top100: 'Top 100',
     you: 'you', loading: 'Loading…', empty: 'No scores yet — be the first!', lbErr: 'Could not load leaderboard.',
     maxReached: '🎉 Max score!', timesUp: "⏱ Time's up!", hits: 'correct hits', wrongHits: 'wrong hits', bestCombo: 'best combo', accuracy: 'accuracy',
     next: 'Next', playAgain: '▶ Play again', home: '🏠 Home', share: '📤 Share', copied: 'Copied ✔',
-    verifying: 'Verifying…', checking: 'Checking your result with the server.', youEarned: '🎁 You earned', noRewardT: 'No reward', coins: 'coins',
-    verified: 'Reward verified! Show this code to claim your coins.',
-    partial: '{tier} tier = {c} coins, but only {r} fits today\'s {d}-coin limit. Reward verified!',
-    reachTier: 'Score 50+ pts (Bronze) to earn a reward. Try again!',
-    daily: "You already got today's max of {d} coin on this device. Come back tomorrow!",
-    unavailable: 'Reward unavailable.', cantVerify: 'Could not verify', rejected: 'The server rejected this result.',
-    offline: "Couldn't reach the server. Please play again.", rank: 'Rank #{n}', noTier: 'No tier',
     shareText: 'I scored {p} pts in Shogi Combo Rush (best combo x{c})! Can you beat me?', comboSmall: '{n} combo', pts: 'pts', bestHome: '⭐ Your best: {p} pts',
-    t_diamond: 'Diamond', t_gold: 'Gold', t_silver: 'Silver', t_bronze: 'Bronze',
   },
   th: {
-    tagline: 'แตะปุ่มเขียว ต่อคอมโบ ลุ้นรับ coin!', play: 'เล่นเลย', leaderboard: 'อันดับ', howto: 'วิธีเล่น', settings: 'ตั้งค่า',
+    tagline: 'แตะปุ่มเขียว ต่อคอมโบ ติดอันดับลุ้นรับ Shopee Coins!', play: 'เล่นเลย', leaderboard: 'อันดับ', howto: 'วิธีเล่น', settings: 'ตั้งค่า',
     score: 'คะแนน', timeLeft: 'เวลาที่เหลือ', left: 'ซ้าย', right: 'ขวา', tap: ' · แตะ!', warn: '⏰ 5 วิสุดท้าย รีบกด!', go: 'กดสีเขียว!',
     hintPlay: 'แตะปุ่ม<b class="g">สีเขียว</b> (หรือเอียงมือถือไปทางนั้น)', hintReady: 'เตรียมตัว — แตะเฉพาะปุ่ม<b class="g">สีเขียว</b>!',
     how1: 'แตะ <b>หรือเอียงมือถือ</b> ไปทางปุ่ม<b class="g">สีเขียว</b>',
     how2: 'ถูก = <b>+1 แต้ม</b> · คอมโบ <b>10 / 20 / 30</b> ได้ <b>x2 / x3 / x4</b> ต่อครั้ง',
     how3: 'ผิด = <b>-{pen} แต้ม</b> และคอมโบเริ่มใหม่',
     how4: 'รอบละ <b>{secs} วินาที</b> · ครบ <b>{max} แต้ม</b> จบทันที',
-    rewardTiers: 'ระดับรางวัล', noRewardBelow: 'ต่ำกว่า 50 แต้ม = ไม่ได้รางวัล · รับได้สูงสุด {d} coin ต่อวัน', ptsPlus: '{n}+ แต้ม', coinN: '{c} coin',
+    prizes: 'รางวัลตามอันดับ', rankCol: 'อันดับ', prizeCol: 'รางวัล', qtyCol: 'จำนวน', rankN: 'อันดับ {a}', rankR: 'อันดับ {a} - {b}',
+    coinsN: '{n} Shopee Coins', qtyN: '{n} รางวัล', period: 'ระยะเวลาแคมเปญ {s} - {e} จัดอันดับจากคะแนนสูงสุด (แต้มเท่ากัน ใครใช้เวลาน้อยกว่าชนะ)',
+    resRank: 'อันดับของคุณตอนนี้: <b>#{n}</b>', resPrize: 'ถ้าจบแคมเปญตอนนี้ คุณจะได้รับ <b>{c} Shopee Coins</b> 🎁',
+    resNotTop: 'ยังไม่ติด Top 100 — เล่นต่อเพื่อลุ้นรางวัล!', resNotBest: 'ระบบใช้คะแนนดีที่สุดของคุณ: {p} แต้ม',
+    resOffline: 'บันทึกคะแนนไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต', resEnded: 'แคมเปญจบแล้ว — ไม่บันทึกคะแนนใหม่', resSaving: 'กำลังบันทึกคะแนน…',
     nickPh: 'ชื่อเล่นของคุณ', gotit: 'เข้าใจแล้ว เริ่มเลย!', sound: 'เสียง', vibration: 'การสั่น', vibSub: 'สั่นและเขย่าจอเมื่อกดปุ่ม',
     language: 'ภาษา', nickname: 'ชื่อเล่น', done: 'เสร็จสิ้น', close: 'ปิด',
     yourRank: 'อันดับของคุณ', notRanked: 'ยังไม่ติด Top 100', noPlay: 'ยังไม่เคยเล่น — กดเล่นเลย!', best: 'ดีที่สุด', top100: 'Top 100',
     you: 'คุณ', loading: 'กำลังโหลด…', empty: 'ยังไม่มีคะแนน — มาเป็นคนแรก!', lbErr: 'โหลดอันดับไม่สำเร็จ',
     maxReached: '🎉 คะแนนเต็ม!', timesUp: '⏱ หมดเวลา!', hits: 'กดถูก', wrongHits: 'กดผิด', bestCombo: 'คอมโบสูงสุด', accuracy: 'ความแม่นยำ',
     next: 'ถัดไป', playAgain: '▶ เล่นอีกครั้ง', home: '🏠 หน้าหลัก', share: '📤 แชร์', copied: 'คัดลอกแล้ว ✔',
-    verifying: 'กำลังตรวจสอบ…', checking: 'กำลังตรวจผลกับเซิร์ฟเวอร์', youEarned: '🎁 คุณได้รับ', noRewardT: 'ไม่ได้รางวัล', coins: 'coin',
-    verified: 'ยืนยันรางวัลแล้ว! แสดงโค้ดนี้เพื่อรับ coin',
-    partial: 'ระดับ{tier} = {c} coin แต่วันนี้รับได้อีกแค่ {r} coin (จำกัด {d} coin/วัน) ยืนยันรางวัลแล้ว!',
-    reachTier: 'ทำให้ถึง 50 แต้ม (ระดับทองแดง) เพื่อรับรางวัล ลองอีกครั้ง!',
-    daily: 'วันนี้อุปกรณ์นี้รับครบ {d} coin แล้ว พรุ่งนี้มาใหม่นะ!',
-    unavailable: 'ไม่สามารถรับรางวัลได้', cantVerify: 'ตรวจสอบไม่สำเร็จ', rejected: 'เซิร์ฟเวอร์ไม่ยอมรับผลนี้',
-    offline: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองเล่นใหม่อีกครั้ง', rank: 'อันดับ #{n}', noTier: 'ยังไม่ถึงระดับ',
     shareText: 'ฉันทำได้ {p} แต้มใน Shogi Combo Rush (คอมโบสูงสุด x{c})! มาแข่งกัน!', comboSmall: 'คอมโบ {n}', pts: 'แต้ม', bestHome: '⭐ สถิติของคุณ: {p} แต้ม',
-    t_diamond: 'เพชร', t_gold: 'ทอง', t_silver: 'เงิน', t_bronze: 'ทองแดง',
   },
 };
 let lang = store.get('sc.lang') || ((navigator.language || '').toLowerCase().startsWith('th') ? 'th' : 'en');
-const VARS = { pen: WRONG_PENALTY, secs: ROUND_SECONDS, max: MAX_POINTS, d: DAILY_MAX };
+const VARS = { pen: WRONG_PENALTY, secs: ROUND_SECONDS, max: MAX_POINTS };
 function t(key, vars) {
   const s = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
   return s.replace(/\{(\w+)\}/g, (m, k) => { const v = (vars && k in vars) ? vars[k] : VARS[k]; return v != null ? v : m; });
 }
-const tierName = tr => tr ? `${tr.icon} ${t('t_' + tr.id)}` : t('noTier');
+const fmtDate = s => new Date(s + 'T00:00:00').toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-function tiersHTML(cur) {
-  return TIERS.map(tr => `<div class="tcell ${tr.id}${cur && cur.id === tr.id ? ' cur' : ''}"><div class="ti">${tr.icon}</div><div class="tn">${t('t_' + tr.id)}</div>
-    <div class="tp">${t('ptsPlus', { n: tr.min })}</div><div class="tc">${t('coinN', { c: tr.coin.toFixed(2) })}</div></div>`).join('');
+// Prize table; highlights the row for `curRank`.
+function prizesHTML(curRank) {
+  const cur = prizeFor(curRank);
+  return `<table><tr><th>${t('rankCol')}</th><th>${t('prizeCol')}</th><th>${t('qtyCol')}</th></tr>` + PRIZES.map(p =>
+    `<tr class="${p[0] <= 3 ? 'top' : ''}${p === cur ? ' cur' : ''}"><td>${p[0] === p[1] ? t('rankN', { a: p[0] }) : t('rankR', { a: p[0], b: p[1] })}</td>
+     <td>${t('coinsN', { n: fmtN(p[2]) })}</td><td>${t('qtyN', { n: p[1] - p[0] + 1 })}</td></tr>`).join('') + '</table>';
 }
 
 function applyLang() {
@@ -504,7 +500,8 @@ function applyLang() {
   $$('[data-i18n-html]').forEach(el => el.innerHTML = t(el.dataset.i18nHtml));
   $$('[data-i18n-ph]').forEach(el => el.placeholder = t(el.dataset.i18nPh));
   $$('.hand .lbl').forEach(el => el.dataset.tap = t('tap'));
-  $$('[data-tiers]').forEach(el => el.innerHTML = tiersHTML(lbMe && lbMe.points != null && $('lb').contains(el) ? tierFor(lbMe.points) : null));
+  $$('[data-prizes]').forEach(el => el.innerHTML = prizesHTML($('lb').contains(el) && lbMe ? lbMe.rank : null));
+  $$('[data-period]').forEach(el => el.textContent = t('period', { s: fmtDate(CAMPAIGN.start), e: fmtDate(CAMPAIGN.end) }));
   $$('.seg button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
   $('hint').innerHTML = t(running ? 'hintPlay' : 'hintReady');
   renderBest();
@@ -527,8 +524,7 @@ function cue(text) { const c = $('cue'); c.textContent = text; c.classList.remov
 function render() {
   $('coins').textContent = points;
   $('fill').style.width = Math.min(100, points / MAX_POINTS * 100) + '%';
-  const tr = tierFor(points);
-  $('progress').textContent = `${points} / ${MAX_POINTS} ${t('pts')}` + (tr ? ` · ${tierName(tr)}` : '');
+  $('progress').textContent = `${points} / ${MAX_POINTS} ${t('pts')}`;
   $('timer').textContent = timeLeft;
   $('timer').classList.toggle('low', running && timeLeft <= 5);
 }
@@ -735,56 +731,36 @@ function renderBest() {
 function endRound() {
   if (!running) return;
   running = false; clearInterval(timerId); finishedAt = Date.now();
-  const won = points >= MAX_POINTS, tr = tierFor(points);
-  Sound.stop(); Sound.end(!!tr);
+  const won = points >= MAX_POINTS;
+  Sound.stop(); Sound.end(points > 0);
   $('btnL').disabled = $('btnR').disabled = true;
   $('btnL').classList.remove('target', 'wrong'); $('btnR').classList.remove('target', 'wrong');
   $('hands').classList.remove('playing');
   $('warn').classList.remove('show'); $('combo').classList.remove('show');
   clearTimeout(moodTimer);
   $('coin').classList.remove('happy', 'raise-l', 'raise-r', 'sad', 'hot');
-  $('coin').classList.add(won ? 'cheer' : tr ? 'happy' : 'sad');
+  $('coin').classList.add(won ? 'cheer' : points >= 50 ? 'happy' : 'sad');
   if (points > (Number(store.get('sc.best')) || 0)) store.set('sc.best', points);
   const total = hits + misses;
   $('ovTitle').textContent = won ? t('maxReached') : t('timesUp');
+  $('ovPts').textContent = `${points} ${t('pts')}`;
   $('sHits').textContent = hits;
   $('sMiss').textContent = misses;
   $('sCombo').textContent = bestCombo;
   $('sAcc').textContent = (total ? Math.round(hits / total * 100) : 0) + '%';
-  const tierText = `${tierName(tr)} · ${points} ${t('pts')}`;
-  $('tier').textContent = tierText;
+  $('share').textContent = t('share');
+  const res = $('myRes'); res.textContent = t('resSaving');
   $('ov').classList.add('show');
-  if (API_URL) {
-    resultP = Promise.resolve(sidP).then(sid => sid
-      ? api('/api/finish', { sid, name: playerName || 'Player', hits, misses, points, bestCombo, deviceId, secs: Math.min(ROUND_SECONDS, (finishedAt - startedAt) / 1000) })
-      : Promise.reject(new Error('no_session')));
-    resultP.then(r => { if (r.rank) $('tier').textContent = tierText + ' · ' + t('rank', { n: r.rank }); }).catch(() => {});
-  }
-}
-
-async function showReward() {
-  $('ov').classList.remove('show');
-  const code = $('code'); code.style.display = 'none';
-  const tr = tierFor(points);
-  let shownCoins = 0, msg, serverCode = null, title;
-  $('rwTitle').textContent = t('verifying'); $('rwCoins').textContent = ''; $('rwMsg').textContent = t('checking');
-  $('rw').classList.add('show');
-  try {
-    const r = await resultP;
-    shownCoins = r.rewardCoins || 0; serverCode = r.code;
-    if (serverCode) msg = r.rewardCoins < r.coins
-      ? t('partial', { tier: t('t_' + r.tier), c: r.coins.toFixed(2), r: r.rewardCoins.toFixed(2) })
-      : t('verified');
-    else if (!r.coins) msg = t('reachTier');
-    else msg = r.rewardNote === 'daily_limit_reached' ? t('daily') : t('unavailable');
-  } catch (e) {
-    title = t('cantVerify');
-    msg = e.message === 'rejected' ? t('rejected') : t('offline');
-  }
-  $('rwTitle').textContent = title || (shownCoins > 0 ? t('youEarned') : t('noRewardT'));
-  $('rwCoins').textContent = shownCoins > 0 ? `${tr ? tr.icon + ' ' : ''}${shownCoins.toFixed(2)} ${t('coins')}` : '';
-  $('rwMsg').textContent = msg;
-  if (serverCode) { code.textContent = serverCode; code.style.display = 'block'; }
+  resultP = Promise.resolve(sidP).then(sid => sid
+    ? api('/api/finish', { sid, name: playerName || 'Player', hits, misses, points, bestCombo, deviceId, secs: Math.min(ROUND_SECONDS, (finishedAt - startedAt) / 1000) })
+    : Promise.reject(new Error('no_session')));
+  resultP.then(r => {
+    if (r.ended) { res.textContent = t('resEnded'); return; }
+    const p = prizeFor(r.rank);
+    let html = r.rank ? t('resRank', { n: r.rank }) + '<br>' + (p ? t('resPrize', { c: fmtN(p[2]) }) : t('resNotTop')) : t('resNotTop');
+    if (r.best != null && r.best > points) html += `<br><small>${t('resNotBest', { p: r.best })}</small>`;
+    res.innerHTML = html;
+  }).catch(() => { res.textContent = t('resOffline'); });
 }
 
 function goHome() {
@@ -802,17 +778,17 @@ function renderLb() {
   const me = lbMe, card = $('meCard'), list = $('lbList');
   if (!me) card.innerHTML = `<div class="mr">🐾</div><div class="msg">${t('noPlay')}</div>`;
   else {
-    const tr = tierFor(me.points);
+    const p = prizeFor(me.rank);
     card.innerHTML = `<div class="mr">${me.rank ? '#' + me.rank : '—'}${me.rank ? '' : `<small>${t('notRanked')}</small>`}</div>
-      <div class="msg lb-name" style="white-space:normal">${esc(me.name)}${tr ? `<span class="chip ${tr.id}">${tierName(tr)}</span>` : ''}${me.rank ? '' : `<br><small>${t('best')}</small>`}</div>
+      <div class="msg lb-name" style="white-space:normal">${esc(me.name)}${p ? `<br><small>🎁 ${t('coinsN', { n: fmtN(p[2]) })}</small>` : ''}${me.rank ? '' : `<br><small>${t('best')}</small>`}</div>
       <div class="lb-pts">${me.points}<span class="u"> ${t('pts')}</span><small>⏱ ${Math.min(ROUND_SECONDS, me.secs).toFixed(1)}s</small></div>`;
   }
-  $$('#lb [data-tiers]').forEach(el => el.innerHTML = tiersHTML(me ? tierFor(me.points) : null));
+  $$('#lb [data-prizes]').forEach(el => el.innerHTML = prizesHTML(me ? me.rank : null));
   if (!lbData.length) { list.innerHTML = `<div class="lb-empty">${t('empty')}</div>`; return; }
   list.innerHTML = lbData.map((e, i) => {
-    const tr = tierFor(e.points), isMe = me && me.rank === i + 1;
+    const isMe = me && me.rank === i + 1;
     return `<div class="lb-row${isMe ? ' me' : ''}"><span class="lb-rank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
-      <span class="lb-name">${esc(e.name)}${isMe ? ` <em>(${t('you')})</em>` : ''}${tr ? `<span class="chip ${tr.id}">${t('t_' + tr.id)}</span>` : ''}</span>
+      <span class="lb-name">${esc(e.name)}${isMe ? ` <em>(${t('you')})</em>` : ''}</span>
       <span class="lb-pts">${e.points}<span class="u"> ${t('pts')}</span><small>⏱ ${Math.min(ROUND_SECONDS, e.secs).toFixed(1)}s</small></span></div>`;
   }).join('');
   const meRow = list.querySelector('.me'); if (meRow && meRow.scrollIntoView) setTimeout(() => meRow.scrollIntoView({ block: 'nearest' }), 50);
@@ -821,7 +797,7 @@ async function openLb() {
   lbData = null;
   $('meCard').innerHTML = `<div class="msg">${t('loading')}</div>`;
   $('lbList').innerHTML = `<div class="lb-empty">${t('loading')}</div>`;
-  $$('#lb [data-tiers]').forEach(el => el.innerHTML = tiersHTML(null));
+  $$('#lb [data-prizes]').forEach(el => el.innerHTML = prizesHTML(null));
   $('lb').classList.add('show');
   try {
     const r = await api('/api/leaderboard?dev=' + encodeURIComponent(deviceId));
@@ -849,7 +825,6 @@ $('swVib').onclick = () => { vibOn = !vibOn; store.set('sc.vib', vibOn ? '1' : '
 $$('.seg button').forEach(b => b.onclick = () => { lang = b.dataset.lang; store.set('sc.lang', lang); applyLang(); });
 const closeSettings = () => { if ($('nick2').value.trim()) saveName($('nick2').value); $('set').classList.remove('show'); };
 $('setDone').onclick = closeSettings;
-$('next').onclick = showReward;
 $('again').onclick = startGame;
 $('homeBtn').onclick = goHome;
 $('share').onclick = async () => {
@@ -861,7 +836,7 @@ $('share').onclick = async () => {
 };
 $$('.mclose').forEach(b => b.onclick = () => {
   const ov = b.closest('.overlay');
-  if (ov.id === 'ov' || ov.id === 'rw') goHome();
+  if (ov.id === 'ov') goHome();
   else if (ov.id === 'set') closeSettings();
   else if (ov.id === 'intro') $('gotit').onclick();
   else ov.classList.remove('show');

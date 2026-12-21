@@ -1,22 +1,16 @@
 // Shogi Combo Rush backend — Cloudflare Worker + KV
 // Endpoints:
 //   POST /api/start        {deviceId}                       -> {sid}
-//   POST /api/finish       {sid, name, hits, misses, bestCombo, deviceId} -> {coins, won, code?, rank, ...}
+//   POST /api/finish       {sid, name, hits, misses, bestCombo, deviceId} -> {points, won, rank, best, speed} (or {ended:true} after the campaign)
 //   GET  /api/leaderboard                                    -> {top: [...]}
 //   GET  /api/verify?code=SC-XXXX-YYYY                       -> {valid, redeemed, coins, name}
 //   POST /api/redeem       {code}  header: x-admin-key       -> {ok}
 //
 // Keep these in sync with the values in index.html.
-const MAX_COINS = 1.0;          // max coins a device can receive per day
 const MAX_POINTS = 200;         // round ends at 200 pts
-// Reward tiers by round score (highest first). Below the lowest tier = no reward.
-const TIERS = [
-  { id: 'diamond', min: 200, coin: 1.00 },
-  { id: 'gold',    min: 150, coin: 0.75 },
-  { id: 'silver',  min: 100, coin: 0.50 },
-  { id: 'bronze',  min: 50,  coin: 0.25 },
-];
-const tierFor = p => TIERS.find(t => p >= t.min) || null;
+// No coins per round: prizes are given by final leaderboard rank (see PRIZES in index.html).
+// After the campaign ends the leaderboard is frozen (Bangkok time).
+const CAMPAIGN_END = Date.parse('2027-01-10T23:59:59+07:00');
 const MULT_STEPS = [[30, 4], [20, 3], [10, 2], [0, 1]]; // combo >= n -> multiplier
 // Upper bound on points for a given number of correct taps (all in one unbroken combo).
 function maxPointsFor(hits) {
@@ -109,9 +103,8 @@ async function finish(req, env) {
     bestCombo <= hits &&
     points <= maxPointsFor(hits);
   if (!plausible) return json({ error: 'rejected', reason: 'implausible_result' }, 422);
+  if (Date.now() > CAMPAIGN_END) return json({ points, ended: true });
 
-  const tier = tierFor(points);
-  const coins = tier ? tier.coin : 0;
   // Play time: trust the client's own timer (excludes network latency) but never more than the server saw or the round length.
   const clientSecs = Number(b.secs);
   const secs = Math.round(Math.min(ROUND_SECONDS, clientSecs > 0 && clientSecs <= elapsed + 0.5 ? clientSecs : elapsed) * 10) / 10;
@@ -119,24 +112,6 @@ async function finish(req, env) {
   const name = cleanName(b.name);
   const dev = sess.dev || cleanId(b.deviceId);
   const speed = Math.round((hits / Math.max(1, elapsed)) * 100) / 100;
-
-  // reward code: tier reward, capped at MAX_COINS per device per day
-  let code = null, rewardNote = null, rewardCoins = 0;
-  if (coins > 0) {
-    const day = new Date().toISOString().slice(0, 10);
-    const devKey = dev ? `d:${dev}:${day}` : null;
-    const given = devKey ? Number(await env.KV.get(devKey)) || 0 : 0;
-    rewardCoins = Math.max(0, Math.round(Math.min(coins, MAX_COINS - given) * 100) / 100);
-    if (rewardCoins <= 0) {
-      rewardNote = 'daily_limit_reached';
-    } else {
-      const id = randomId(8);
-      const sig = (await hmac(env.SECRET, id)).slice(0, 6);
-      code = `SC-${id}-${sig}`;
-      await env.KV.put('r:' + id, JSON.stringify({ name, coins: rewardCoins, t: Date.now(), redeemed: false }));
-      if (devKey) await env.KV.put(devKey, String(Math.round((given + rewardCoins) * 100) / 100), { expirationTtl: 60 * 60 * 48 });
-    }
-  }
 
   // leaderboard: best run per player (device), top LB_SIZE only. Read-modify-write; fine for small events.
   const key = dev || ('anon:' + name);
@@ -153,7 +128,8 @@ async function finish(req, env) {
   }
   const rank = top.findIndex(e => e.k === key) + 1;
 
-  return json({ points, tier: tier ? tier.id : null, coins, won, code, rewardCoins, rewardNote, rank: rank || null, speed });
+  const mine = top.find(e => e.k === key);
+  return json({ points, won, rank: rank || null, best: mine ? mine.points : points, speed });
 }
 
 // Loads the leaderboard; old entries (before best-per-player) are keyed by name and de-duplicated.
