@@ -488,9 +488,8 @@ const fmtDate = s => new Date(s + 'T00:00:00').toLocaleDateString(lang === 'th' 
 
 // Prize table; highlights the row for `curRank`.
 function prizesHTML(curRank) {
-  const cur = prizeFor(curRank);
   return `<table><tr><th>${t('rankCol')}</th><th>${t('prizeCol')}</th><th>${t('qtyCol')}</th></tr>` + PRIZES.map(p =>
-    `<tr class="${p[0] <= 3 ? 'top' : ''}${p === cur ? ' cur' : ''}"><td>${p[0] === p[1] ? t('rankN', { a: p[0] }) : t('rankR', { a: p[0], b: p[1] })}</td>
+    `<tr class="${p[0] <= 3 ? 'top' : ''}"><td>${p[0] === p[1] ? t('rankN', { a: p[0] }) : t('rankR', { a: p[0], b: p[1] })}</td>
      <td>${t('coinsN', { n: fmtN(p[2]) })}</td><td>${t('qtyN', { n: p[1] - p[0] + 1 })}</td></tr>`).join('') + '</table>';
 }
 
@@ -756,8 +755,7 @@ function endRound() {
     : Promise.reject(new Error('no_session')));
   resultP.then(r => {
     if (r.ended) { res.textContent = t('resEnded'); return; }
-    const p = prizeFor(r.rank);
-    let html = r.rank ? t('resRank', { n: r.rank }) + '<br>' + (p ? t('resPrize', { c: fmtN(p[2]) }) : t('resNotTop')) : t('resNotTop');
+    let html = r.rank ? t('resRank', { n: r.rank }) : t('resNotTop');
     if (r.best != null && r.best > points) html += `<br><small>${t('resNotBest', { p: r.best })}</small>`;
     res.innerHTML = html;
   }).catch(() => { res.textContent = t('resOffline'); });
@@ -778,9 +776,8 @@ function renderLb() {
   const me = lbMe, card = $('meCard'), list = $('lbList');
   if (!me) card.innerHTML = `<div class="mr">🐾</div><div class="msg">${t('noPlay')}</div>`;
   else {
-    const p = prizeFor(me.rank);
     card.innerHTML = `<div class="mr">${me.rank ? '#' + me.rank : '—'}${me.rank ? '' : `<small>${t('notRanked')}</small>`}</div>
-      <div class="msg lb-name" style="white-space:normal">${esc(me.name)}${p ? `<br><small>🎁 ${t('coinsN', { n: fmtN(p[2]) })}</small>` : ''}${me.rank ? '' : `<br><small>${t('best')}</small>`}</div>
+      <div class="msg lb-name" style="white-space:normal">${esc(me.name)}${me.rank ? '' : `<br><small>${t('best')}</small>`}</div>
       <div class="lb-pts">${me.points}<span class="u"> ${t('pts')}</span><small>⏱ ${Math.min(ROUND_SECONDS, me.secs).toFixed(1)}s</small></div>`;
   }
   $$('#lb [data-prizes]').forEach(el => el.innerHTML = prizesHTML(me ? me.rank : null));
