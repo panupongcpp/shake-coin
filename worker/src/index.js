@@ -1,4 +1,4 @@
-// Shake Coin backend — Cloudflare Worker + KV
+// Shogi Combo Rush backend — Cloudflare Worker + KV
 // Endpoints:
 //   POST /api/start        {deviceId}                       -> {sid}
 //   POST /api/finish       {sid, name, hits, misses, bestCombo, deviceId} -> {coins, won, code?, rank, ...}
@@ -7,9 +7,16 @@
 //   POST /api/redeem       {code}  header: x-admin-key       -> {ok}
 //
 // Keep these in sync with the values in index.html.
-const MAX_COINS = 1.0;
-const POINTS_PER_COIN = 200;
-const MAX_POINTS = MAX_COINS * POINTS_PER_COIN;
+const MAX_COINS = 1.0;          // max coins a device can receive per day
+const MAX_POINTS = 200;         // round ends at 200 pts
+// Reward tiers by round score (highest first). Below the lowest tier = no reward.
+const TIERS = [
+  { id: 'diamond', min: 200, coin: 1.00 },
+  { id: 'gold',    min: 150, coin: 0.75 },
+  { id: 'silver',  min: 100, coin: 0.50 },
+  { id: 'bronze',  min: 50,  coin: 0.25 },
+];
+const tierFor = p => TIERS.find(t => p >= t.min) || null;
 const MULT_STEPS = [[30, 4], [20, 3], [10, 2], [0, 1]]; // combo >= n -> multiplier
 // Upper bound on points for a given number of correct taps (all in one unbroken combo).
 function maxPointsFor(hits) {
@@ -20,7 +27,7 @@ function maxPointsFor(hits) {
 const ROUND_SECONDS = 25;
 const GRACE_SECONDS = 4;       // network / clock slack
 const MAX_HITS_PER_SEC = 7;    // plausibility ceiling (humans tap ~4-6/s)
-const LB_SIZE = 50;
+const LB_SIZE = 100;
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
 
@@ -33,7 +40,7 @@ export default {
       let res;
       if (url.pathname === '/api/start' && req.method === 'POST') res = await start(req, env);
       else if (url.pathname === '/api/finish' && req.method === 'POST') res = await finish(req, env);
-      else if (url.pathname === '/api/leaderboard' && req.method === 'GET') res = await leaderboard(env);
+      else if (url.pathname === '/api/leaderboard' && req.method === 'GET') res = await leaderboard(url, env);
       else if (url.pathname === '/api/verify' && req.method === 'GET') res = await verify(url, env);
       else if (url.pathname === '/api/redeem' && req.method === 'POST') res = await redeem(req, env);
       else res = json({ error: 'not_found' }, 404);
@@ -103,16 +110,17 @@ async function finish(req, env) {
     points <= maxPointsFor(hits);
   if (!plausible) return json({ error: 'rejected', reason: 'implausible_result' }, 422);
 
-  const coins = Math.min(MAX_COINS, Math.floor(points / POINTS_PER_COIN * 100) / 100);
+  const tier = tierFor(points);
+  const coins = tier ? tier.coin : 0;
   // Play time: trust the client's own timer (excludes network latency) but never more than the server saw or the round length.
   const clientSecs = Number(b.secs);
   const secs = Math.round(Math.min(ROUND_SECONDS, clientSecs > 0 && clientSecs <= elapsed + 0.5 ? clientSecs : elapsed) * 10) / 10;
-  const won = coins >= MAX_COINS - 1e-9;
+  const won = points >= MAX_POINTS;
   const name = cleanName(b.name);
   const dev = sess.dev || cleanId(b.deviceId);
   const speed = Math.round((hits / Math.max(1, elapsed)) * 100) / 100;
 
-  // reward code: every earned coin counts, capped at MAX_COINS per device per day
+  // reward code: tier reward, capped at MAX_COINS per device per day
   let code = null, rewardNote = null, rewardCoins = 0;
   if (coins > 0) {
     const day = new Date().toISOString().slice(0, 10);
@@ -130,23 +138,53 @@ async function finish(req, env) {
     }
   }
 
-  // leaderboard (read-modify-write; fine for small events, use Durable Objects for heavy traffic)
-  const lb = JSON.parse((await env.KV.get('lb')) || '[]');
-  lb.push({ name, coins, points, hits, speed, bestCombo, secs, t: Date.now() });
-  const pts = e => e.points != null ? e.points : Math.round(e.coins * MAX_POINTS);
-  lb.sort((a, z) => pts(z) - pts(a) || a.secs - z.secs || z.hits - a.hits);
+  // leaderboard: best run per player (device), top LB_SIZE only. Read-modify-write; fine for small events.
+  const key = dev || ('anon:' + name);
+  const entry = { k: key, name, points, secs, hits, bestCombo, t: Date.now() };
+  const lb = await loadLb(env);
+  const i = lb.findIndex(e => e.k === key);
+  if (i >= 0) { lb[i].name = name; if (better(entry, lb[i])) lb[i] = entry; } else lb.push(entry);
+  lb.sort(cmp);
   const top = lb.slice(0, LB_SIZE);
   await env.KV.put('lb', JSON.stringify(top));
-  const rank = top.findIndex(e => e.name === name && e.hits === hits && e.secs === secs) + 1;
+  if (dev) {
+    const prev = JSON.parse((await env.KV.get('b:' + dev)) || 'null');
+    await env.KV.put('b:' + dev, JSON.stringify(prev && !better(entry, prev) ? { ...prev, name } : entry));
+  }
+  const rank = top.findIndex(e => e.k === key) + 1;
 
-  return json({ coins, won, code, rewardCoins, rewardNote, rank: rank || null, speed });
+  return json({ points, tier: tier ? tier.id : null, coins, won, code, rewardCoins, rewardNote, rank: rank || null, speed });
 }
 
-async function leaderboard(env) {
-  const lb = JSON.parse((await env.KV.get('lb')) || '[]');
-  return json({ top: lb.slice(0, 20).map(({ name, coins, points, hits, speed, bestCombo, secs }) => ({ name, coins, points, hits, speed, bestCombo, secs })) });
+// Loads the leaderboard; old entries (before best-per-player) are keyed by name and de-duplicated.
+async function loadLb(env) {
+  const out = [];
+  for (const e of JSON.parse((await env.KV.get('lb')) || '[]')) {
+    e.k = e.k || 'legacy:' + e.name;
+    const j = out.findIndex(o => o.k === e.k);
+    if (j < 0) out.push(e); else if (better(e, out[j])) out[j] = e;
+  }
+  return out.sort(cmp);
 }
 
+const better = (a, b) => a.points > b.points || (a.points === b.points && a.secs < b.secs);
+const cmp = (a, z) => z.points - a.points || a.secs - z.secs || z.hits - a.hits;
+const pub = e => ({ name: e.name, points: e.points, secs: e.secs });
+
+async function leaderboard(url, env) {
+  const lb = await loadLb(env);
+  const dev = cleanId(url.searchParams.get('dev'));
+  let me = null;
+  if (dev) {
+    const i = lb.findIndex(e => e.k === dev);
+    if (i >= 0) me = { rank: i + 1, ...pub(lb[i]) };
+    else {
+      const b = JSON.parse((await env.KV.get('b:' + dev)) || 'null');
+      if (b) me = { rank: null, ...pub(b) };
+    }
+  }
+  return json({ top: lb.slice(0, LB_SIZE).map(pub), me, size: LB_SIZE });
+}
 async function checkCode(code, env) {
   const m = /^SC-([A-Z2-9]{8})-([A-Z2-9]{6})$/.exec(String(code || '').trim().toUpperCase());
   if (!m) return null;

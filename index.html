@@ -3,39 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Paw Tap!</title>
+<title>Shogi Combo Rush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&family=Lilita+One&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg1:#ff7a45; --bg2:#ee4d2d; --bg3:#b8260e;
+    --bg1:#ff8a4c; --bg2:#ee4d2d; --bg3:#b8260e;
     --card:rgba(255,255,255,.14); --line:rgba(255,255,255,.28);
     --gold1:#ffe27a; --gold2:#f5b301; --gold3:#c98a00;
-    --ink:#fff;
+    --ink:#fff; --brown:#3b2414; --cream:#fff8ea; --cream2:#ffeccc; --orange:#f07a1a;
+    --display:'Lilita One','Kanit',system-ui,sans-serif;
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
   html,body { height:100%; margin:0; }
   body {
-    color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink); font-family:'Kanit',system-ui,-apple-system,"Segoe UI",sans-serif;
     background:radial-gradient(120% 90% at 50% 0%, var(--bg1), var(--bg2) 55%, var(--bg3));
     display:flex; justify-content:center; overflow:hidden; user-select:none; -webkit-user-select:none;
   }
-  .app { width:100%; max-width:440px; height:100%; display:flex; flex-direction:column;
-         padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom)); gap:14px; }
+  body.home .game-only, body.game .home-only { display:none !important; }
+  .app { width:100%; max-width:440px; height:100%; display:flex; flex-direction:column; position:relative;
+         padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom)); gap:12px; }
 
-  header { text-align:center; position:relative; }
-  #mute { position:absolute; top:0; right:0; width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:var(--card); color:#fff; font-size:18px; cursor:pointer; display:grid; place-items:center; padding:0; }
-  h1 { margin:0; font-size:26px; letter-spacing:.5px; }
-  .tagline { font-size:17px; font-weight:800; margin-top:2px; }
-  .sub { font-size:13px; opacity:.85; margin-top:2px; }
+  /* top icons */
+  .topbar { display:flex; justify-content:space-between; }
+  .icon-btn { width:46px; height:46px; border-radius:50%; border:3px solid var(--brown); background:var(--cream); color:var(--brown);
+    font-family:var(--display); font-size:24px; line-height:1; display:grid; place-items:center; padding:0; cursor:pointer;
+    box-shadow:0 4px 0 var(--brown); transition:transform .06s, box-shadow .06s; }
+  .icon-btn:active { transform:translateY(3px); box-shadow:0 1px 0 var(--brown); }
+  .icon-btn svg { width:24px; height:24px; fill:var(--brown); }
 
+  /* logo */
+  .outline { text-shadow:-3px -3px 0 var(--brown),3px -3px 0 var(--brown),-3px 3px 0 var(--brown),3px 3px 0 var(--brown),
+    0 -3.5px 0 var(--brown),0 3.5px 0 var(--brown),-3.5px 0 0 var(--brown),3.5px 0 0 var(--brown),0 8px 0 var(--brown); }
+  .logo { font-family:var(--display); text-align:center; line-height:.92; letter-spacing:1px; margin-top:-6px; }
+  .logo .l1 { display:block; font-size:62px; color:#fff; }
+  .logo .l2 { display:inline-block; font-size:46px; color:#ffd23f; transform:rotate(-3deg); margin-top:4px; }
+  .logo .l2 i { font-style:normal; color:#7dffa0; }
+  .tagline { text-align:center; font-weight:600; font-size:15px; margin-top:6px; text-shadow:0 2px 0 rgba(0,0,0,.2); }
+  .logo-sm { font-family:var(--display); font-size:24px; text-align:center; letter-spacing:1px; color:#fff;
+    text-shadow:-2px -2px 0 var(--brown),2px -2px 0 var(--brown),-2px 2px 0 var(--brown),2px 2px 0 var(--brown),0 4px 0 var(--brown); }
+  .logo-sm i { font-style:normal; color:#ffd23f; }
+
+  /* home menu */
+  .menu { display:flex; flex-direction:column; gap:12px; }
+  .menu-btn { width:100%; border:4px solid var(--brown); border-radius:22px; padding:12px; font-family:var(--display); font-size:30px; letter-spacing:1px;
+    cursor:pointer; box-shadow:0 7px 0 var(--brown); transition:transform .06s, box-shadow .06s; display:flex; align-items:center; justify-content:center; gap:10px; }
+  .menu-btn:active { transform:translateY(5px); box-shadow:0 2px 0 var(--brown); }
+  .menu-btn.play { background:linear-gradient(180deg,#ffc04d,#ff8a1a 55%,#f06a0a); color:#fff;
+    text-shadow:-2px -2px 0 var(--brown),2px -2px 0 var(--brown),-2px 2px 0 var(--brown),2px 2px 0 var(--brown),0 3px 0 var(--brown); }
+  .menu-btn.cream { background:var(--cream); color:var(--brown); font-size:24px; }
+  .best-line { text-align:center; font-size:14px; font-weight:600; min-height:20px; opacity:.95; }
+
+  /* game hud */
   .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:10px 12px;
-          text-align:center; backdrop-filter:blur(6px); }
-  .stat .label { font-size:11px; text-transform:uppercase; letter-spacing:1px; opacity:.8; }
-  .stat .value { font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:8px 12px; text-align:center; backdrop-filter:blur(6px); }
+  .stat .label { font-size:11px; text-transform:uppercase; letter-spacing:1px; opacity:.85; }
+  .stat .value { font-family:var(--display); font-size:32px; line-height:1.1; font-variant-numeric:tabular-nums; }
   #coins { color:var(--gold1); }
   #timer.low { color:#fff; animation:pulse .5s infinite alternate; }
   @keyframes pulse { to { transform:scale(1.15); } }
-
   .bar { height:14px; border-radius:8px; background:rgba(0,0,0,.25); overflow:hidden; border:1px solid var(--line); }
   #fill { height:100%; width:0; background:linear-gradient(90deg,var(--gold2),var(--gold1)); transition:width .15s; }
   #progress { text-align:center; font-size:12px; opacity:.85; margin-top:-8px; }
@@ -46,8 +74,6 @@
   #coin.pop { animation:hop .3s; }
   @keyframes hop { 0%{transform:translateY(0) scale(1,1)} 35%{transform:translateY(-16px) scale(.97,1.04)} 70%{transform:translateY(0) scale(1.04,.95)} 100%{transform:none} }
   @keyframes pop { 0%{transform:scale(1) rotate(0)} 40%{transform:scale(1.12) rotate(-10deg)} 100%{transform:scale(1) rotate(0)} }
-
-  /* mascot parts (pivots use fill-box so rotate/scale happen around the part itself) */
   #coin svg g, #coin svg ellipse, #coin svg path { transform-box:fill-box; }
   .m-body { transform-origin:50% 100%; animation:breathe 3s infinite ease-in-out; }
   @keyframes breathe { 50% { transform:scale(1.015,1.025); } }
@@ -58,12 +84,13 @@
   .m-earL { transform-origin:70% 90%; animation:ear 4s infinite; }
   .m-earR { transform-origin:30% 90%; animation:ear 4s infinite .4s; }
   @keyframes ear { 0%,90%,100%{transform:rotate(0)} 94%{transform:rotate(-6deg)} 97%{transform:rotate(3deg)} }
-  .m-armL { transform-origin:50% 12%; transition:transform .18s; }
-  .m-armR { transform-origin:50% 12%; transition:transform .18s; }
+  .m-armL, .m-armR { transform-origin:50% 12%; transition:transform .18s; }
   #coin.raise-l .m-armL, #coin.cheer .m-armL { transform:rotate(135deg); }
   #coin.raise-r .m-armR, #coin.cheer .m-armR { transform:rotate(-135deg); }
   #coin.cheer { animation:cheerhop .5s infinite; }
   @keyframes cheerhop { 50% { transform:translateY(-14px); } }
+  body.home #coin { animation:homebob 2.4s infinite ease-in-out; }
+  @keyframes homebob { 50% { transform:translateY(-8px); } }
   .eyes-open { transform-origin:50% 50%; animation:blink 4.5s infinite; }
   @keyframes blink { 0%,94%,100%{transform:scaleY(1)} 97%{transform:scaleY(.08)} }
   .eyes-happy, .eyes-sad, .mo-open, .mo-sad { display:none; }
@@ -77,141 +104,174 @@
   @keyframes headshake { 25%{transform:rotate(-6deg)} 75%{transform:rotate(6deg)} }
   #coin.hot { filter:drop-shadow(0 0 18px rgba(255,226,122,.95)) drop-shadow(0 10px 14px rgba(0,0,0,.3)); }
   #coin.hot .m-tail { animation-duration:.4s; }
-  .float { position:absolute; font-weight:800; color:var(--gold1); font-size:22px; pointer-events:none;
-           animation:rise .8s forwards; text-shadow:0 2px 6px rgba(0,0,0,.3); }
+  .float { position:absolute; font-family:var(--display); color:var(--gold1); font-size:24px; pointer-events:none; animation:rise .8s forwards; text-shadow:0 2px 6px rgba(0,0,0,.3); }
+  .float.neg { color:#ffb3b3; }
   @keyframes rise { from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-90px)} }
 
+  /* tap buttons */
   .hands { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-  .hand {
-    position:relative; border:0; border-radius:28px; padding:14px 0 12px; font-size:12px; font-weight:900; letter-spacing:2px; color:#fff;
+  .hand { position:relative; border-radius:28px; padding:14px 0 12px; font-family:inherit; font-size:13px; font-weight:800; letter-spacing:2px; color:#fff;
     background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.10)); border:1.5px solid rgba(255,255,255,.45);
     box-shadow:0 8px 0 rgba(0,0,0,.18), 0 14px 24px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.6);
     backdrop-filter:blur(8px); display:flex; flex-direction:column; align-items:center; gap:8px; cursor:pointer; overflow:hidden;
-    transition:transform .06s, box-shadow .06s, background .15s, border-color .15s;
-  }
+    transition:transform .06s, box-shadow .06s, background .15s, border-color .15s; }
   .hand::before { content:''; position:absolute; inset:0 0 55% 0; background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0)); pointer-events:none; }
-  .hand .arrow { width:62px; height:62px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.22); box-shadow:inset 0 2px 4px rgba(255,255,255,.5), 0 3px 8px rgba(0,0,0,.15); transition:background .15s; }
+  .hand .arrow { width:62px; height:62px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.22); box-shadow:inset 0 2px 4px rgba(255,255,255,.5), 0 3px 8px rgba(0,0,0,.15); }
   .hand .arrow svg { width:34px; height:34px; fill:#fff; filter:drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
   .hand .lbl { text-shadow:0 1px 2px rgba(0,0,0,.3); }
   .hand:active, .hand.down { transform:translateY(7px); box-shadow:0 1px 0 rgba(0,0,0,.18), 0 4px 10px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.6); }
   .hand:disabled { opacity:.7; cursor:not-allowed; }
   .hands.playing .hand:not(.target):not(.wrong) { opacity:.4; }
-  .hand.target {
-    background:linear-gradient(180deg,#8ef7a8 0%,#36d66a 45%,#13b24c 100%); border-color:#c8ffd8; color:#fff;
-    box-shadow:0 8px 0 #0d8a3a, 0 14px 24px rgba(0,0,0,.25), 0 0 0 4px rgba(255,255,255,.35), 0 0 34px rgba(80,255,140,.9), inset 0 1px 0 rgba(255,255,255,.8);
-    animation:beat .5s infinite alternate;
-  }
+  .hand.target { background:linear-gradient(180deg,#8ef7a8 0%,#36d66a 45%,#13b24c 100%); border-color:#c8ffd8;
+    box-shadow:0 8px 0 #0d8a3a, 0 14px 24px rgba(0,0,0,.25), 0 0 0 4px rgba(255,255,255,.35), 0 0 34px rgba(80,255,140,.9), inset 0 1px 0 rgba(255,255,255,.8); }
   .hand.target .arrow { background:rgba(255,255,255,.3); }
   .hand.target .arrow svg { animation:nudge .45s infinite alternate; }
   .hand.left.target .arrow svg { --dx:-6px; } .hand.right.target .arrow svg { --dx:6px; }
   @keyframes nudge { to { transform:translateX(var(--dx,0)); } }
-  .hand.target .lbl::after { content:' · TAP!'; }
+  .hand.target .lbl::after { content:attr(data-tap); }
   .hand.wrong { background:linear-gradient(180deg,#ff9a9a,#e8302e 50%,#b81414); border-color:#ffd0d0; box-shadow:0 8px 0 #7d0e0e, 0 0 34px rgba(255,80,80,.9); animation:buzz .25s; }
   .hand.wrong .lbl::after { content:' ✗'; }
-  #cue { position:absolute; z-index:5; left:50%; top:50%; transform:translate(-50%,-50%); font-size:72px; -webkit-text-stroke:2px #b8260e; font-weight:900; color:#fff; text-shadow:0 4px 0 rgba(0,0,0,.3); opacity:0; pointer-events:none; }
+  @keyframes buzz { 0%,100%{translate:0} 25%{translate:-6px} 75%{translate:6px} }
+  #cue { position:absolute; z-index:5; left:50%; top:50%; transform:translate(-50%,-50%); font-family:var(--display); font-size:72px; white-space:nowrap; color:#fff; opacity:0; pointer-events:none; }
   #cue.show { animation:cuepop .9s; }
   @keyframes cuepop { 0%{opacity:0; transform:translate(-50%,-50%) scale(.4)} 20%{opacity:1; transform:translate(-50%,-50%) scale(1.1)} 70%{opacity:1} 100%{opacity:0; transform:translate(-50%,-50%) scale(1.3)} }
-  @keyframes buzz { 0%,100%{translate:0} 25%{translate:-6px} 75%{translate:6px} }
-  .float.neg { color:#ffb3b3; }
+  .hint { text-align:center; font-size:13px; opacity:.9; }
+  b.g { color:#8cf5a6; }
+  html[lang=th] .hand, html[lang=th] .stat .label { letter-spacing:0; }
 
-  #enable, #start, #again {
-    width:100%; border:0; border-radius:16px; padding:15px; font-size:17px; font-weight:800; cursor:pointer;
-    background:#fff; color:var(--bg3); box-shadow:0 4px 0 rgba(0,0,0,.2);
-  }
-  #enable { background:transparent; color:#fff; border:1px solid var(--line); font-size:14px; padding:10px; font-weight:600; box-shadow:none; }
-  .hint { text-align:center; font-size:12px; opacity:.85; }
-
-  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; padding:20px; z-index:10; }
-  .overlay.show { display:flex; }
-  .modal { background:linear-gradient(180deg,#fff,#fff4ea); color:#3b2300; border-radius:26px; padding:26px 22px; width:100%; max-width:360px; text-align:center;
-           box-shadow:0 20px 60px rgba(0,0,0,.4); animation:pop .3s; }
-  .modal h2 { margin:0 0 6px; font-size:26px; }
-  .modal .big { font-size:48px; font-weight:900; color:var(--gold3); margin:6px 0; }
-  .code { margin:12px 0; padding:12px; border:2px dashed var(--gold2); border-radius:14px; font-size:22px; font-weight:800; letter-spacing:3px; display:none; user-select:all; -webkit-user-select:all; }
-  .modal p { margin:4px 0 14px; font-size:14px; color:#7a5a30; }
-  .modal button { width:100%; border:0; border-radius:16px; padding:15px; font-size:17px; font-weight:800; cursor:pointer; color:#fff;
-    background:linear-gradient(180deg,#ff6a3d,var(--bg2) 60%,#d93f1f); box-shadow:0 5px 0 var(--bg3), 0 10px 18px rgba(238,77,45,.35), inset 0 1px 0 rgba(255,255,255,.4);
-    transition:transform .06s, box-shadow .06s; }
-  .modal button:active { transform:translateY(4px); box-shadow:0 1px 0 var(--bg3), 0 4px 8px rgba(238,77,45,.3); }
-  .modal button.ghost { background:transparent; color:#7a5a30; box-shadow:none; border:1.5px solid #d9b98a; margin-top:10px; font-size:15px; font-weight:700; }
-  .modal button.ghost:active { transform:none; box-shadow:none; background:#fff2ea; }
-
-  /* combo badge + last-5s banner */
-  #combo { position:absolute; left:0; top:4px; padding:4px 14px 4px 10px; border-radius:0 12px 12px 0; font-style:italic; font-weight:900;
-           font-size:24px; line-height:1.1; background:linear-gradient(90deg,#3bb54a,#8cf5a6); color:#fff; opacity:0; transform:translateX(-100%);
-           transition:transform .2s, opacity .2s; text-shadow:0 2px 0 rgba(0,0,0,.25); }
-  #combo small { display:block; font-size:12px; font-weight:700; font-style:normal; opacity:.95; }
+  #combo { position:absolute; left:0; top:4px; padding:4px 14px 4px 10px; border-radius:0 12px 12px 0; font-family:var(--display);
+    font-size:26px; line-height:1.1; background:linear-gradient(90deg,#3bb54a,#8cf5a6); color:#fff; opacity:0; transform:translateX(-100%);
+    transition:transform .2s, opacity .2s; text-shadow:0 2px 0 rgba(0,0,0,.25); }
+  #combo small { display:block; font-family:'Kanit',sans-serif; font-size:12px; font-weight:600; opacity:.95; }
   #combo.show { opacity:1; transform:none; }
   #combo.l2 { background:linear-gradient(90deg,#f59e0b,#ffe27a); }
   #combo.l3 { background:linear-gradient(90deg,#e11d8f,#ff8ad0); }
   #combo.bump { animation:pop .25s; }
   #warn { position:absolute; top:-6px; left:50%; transform:translateX(-50%) scale(.8); background:rgba(0,0,0,.72); padding:8px 16px; border-radius:12px;
-          font-weight:800; font-size:15px; white-space:nowrap; opacity:0; pointer-events:none; transition:.2s; }
+    font-weight:800; font-size:15px; white-space:nowrap; opacity:0; pointer-events:none; transition:.2s; }
   #warn.show { opacity:1; transform:translateX(-50%) scale(1); }
   .rain { position:absolute; top:-20px; font-size:28px; pointer-events:none; animation:fall .7s ease-in forwards; }
   @keyframes fall { to { transform:translateY(var(--dy,200px)) scale(.6); opacity:.2; } }
-
-  /* tutorial */
-  .demo { display:flex; justify-content:center; gap:14px; margin:10px 0 6px; }
-  .demo .h { width:84px; padding:12px 0 8px; border-radius:18px; font-size:12px; font-weight:800; background:linear-gradient(180deg,#fff8ee,#ffe6cc); color:#9a4a1e; box-shadow:0 4px 0 #d99a66; }
-  .demo .h span { display:block; font-size:30px; line-height:1.2; color:#ee4d2d; }
-  .demo .h.g { background:linear-gradient(180deg,#9ff7b4,#1fc85a); color:#063d1b; box-shadow:0 4px 0 #138a3c, 0 0 20px rgba(34,197,94,.9); animation:pulse .6s infinite alternate; }
-  .phone { font-size:52px; display:inline-block; animation:tilt 1.6s infinite ease-in-out; transform-origin:50% 80%; }
-  @keyframes tilt { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-28deg)} 75%{transform:rotate(28deg)} }
-  .steps { text-align:left; font-size:14px; color:#5a3d12; margin:8px 0 14px; padding-left:20px; }
-  .steps li { margin:4px 0; }
-
-  /* summary stats */
-  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0 6px; }
-  .grid2 div { background:#fff; border:1px solid #f0d9b5; border-radius:14px; padding:10px 6px; }
-  .grid2 b { display:block; font-size:28px; color:var(--bg2); font-variant-numeric:tabular-nums; }
-  .grid2 span { font-size:12px; color:#7a5a30; }
-  .tier { display:inline-block; padding:3px 12px; border-radius:999px; background:#e5e7eb; font-weight:800; font-size:13px; color:#374151; }
-
-  /* leaderboard */
-  .lb-list { max-height:min(58vh,440px); overflow-y:auto; margin:6px 0 12px; text-align:left; }
-  .lb-empty { text-align:center; color:#7a5a30; padding:18px 0; }
-  .lb-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; background:#fff; border:1px solid #f0d9b5; margin-bottom:6px; }
-  .lb-row.me { border-color:var(--bg2); background:#fff2ea; }
-  .lb-rank { width:28px; text-align:center; font-weight:900; font-size:18px; color:#8a6a40; flex:none; }
-  .lb-name { flex:1; min-width:0; font-weight:800; font-size:15px; color:#3b2300; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .lb-name em { font-style:normal; font-size:11px; color:var(--bg2); }
-  .lb-chip { display:inline-block; margin-left:8px; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:800; letter-spacing:.5px; vertical-align:middle; }
-  .gold   .lb-chip { background:#fff1c2; color:#9a6b00; }
-  .silver .lb-chip { background:#eceff3; color:#4b5563; }
-  .bronze .lb-chip { background:#f8e3d3; color:#8a4b1f; }
-  .lb-coins { font-weight:900; font-size:22px; color:var(--bg2); font-variant-numeric:tabular-nums; flex:none; text-align:right; line-height:1; }
-  .lb-coins .u { font-size:12px; font-weight:800; }
-  .lb-coins small { display:block; font-size:12px; font-weight:700; color:#8a6a40; margin-top:4px; }
-  .modal { position:relative; }
-  .modal button.mclose { position:absolute; top:10px; right:10px; width:36px; height:36px; padding:0; border-radius:50%; font-size:24px; line-height:1;
-    background:rgba(0,0,0,.06); color:#7a5a30; box-shadow:none; border:0; display:grid; place-items:center; }
-  .modal button.mclose:active { transform:scale(.92); box-shadow:none; background:rgba(0,0,0,.12); }  .app.jolt { animation:jolt .12s; }
+  .app.jolt { animation:jolt .12s; }
   @keyframes jolt { 0%{transform:translate(0,0)} 25%{transform:translate(-3px,2px)} 50%{transform:translate(3px,-2px)} 75%{transform:translate(-2px,-1px)} 100%{transform:translate(0,0)} }
   .app.quake { animation:quake .35s; }
-  @keyframes quake { 0%,100%{transform:translate(0,0) rotate(0)} 15%{transform:translate(-9px,3px) rotate(-1deg)} 30%{transform:translate(8px,-4px) rotate(1deg)} 45%{transform:translate(-7px,2px)} 60%{transform:translate(6px,-2px)} 75%{transform:translate(-4px,1px)} 90%{transform:translate(2px,0)} }</style>
-</head>
-<body>
-<div class="app">
-  <header>
-    <button id="mute" aria-label="Toggle sound">🔊</button>
-    <h1>🐾 Paw Tap!</h1>
-    <div class="tagline">How fast are your paws?</div>
-    <div class="sub" id="rule">Follow the green button and tap as fast as you can!</div>
-  </header>
+  @keyframes quake { 0%,100%{transform:translate(0,0) rotate(0)} 15%{transform:translate(-9px,3px) rotate(-1deg)} 30%{transform:translate(8px,-4px) rotate(1deg)} 45%{transform:translate(-7px,2px)} 60%{transform:translate(6px,-2px)} 75%{transform:translate(-4px,1px)} 90%{transform:translate(2px,0)} }
 
-  <div class="stats">
-    <div class="stat"><div class="label">Score</div><div class="value" id="coins">0</div></div>
-    <div class="stat"><div class="label">Time Left</div><div class="value" id="timer">25</div></div>
+  /* modals: cream card, dark-brown border, orange headings */
+  .overlay { position:fixed; inset:0; background:rgba(40,20,8,.6); display:none; align-items:center; justify-content:center; padding:18px; z-index:10; }
+  .overlay.show { display:flex; }
+  .modal { position:relative; background:var(--cream); color:var(--brown); border:4px solid var(--brown); border-radius:24px; padding:24px 18px 18px;
+    width:100%; max-width:380px; max-height:calc(100% - 8px); overflow-y:auto; text-align:center; box-shadow:0 8px 0 var(--brown), 0 20px 50px rgba(0,0,0,.35); animation:pop .3s; }
+  .modal h2 { margin:0 0 8px; font-family:var(--display); font-weight:400; font-size:30px; letter-spacing:.5px; color:var(--orange); }
+  .modal h3 { margin:12px 0 6px; font-family:var(--display); font-weight:400; font-size:20px; color:var(--orange); }
+  .modal p { margin:4px 0 14px; font-size:14px; color:#7a5a30; }
+  .modal .big { font-family:var(--display); font-size:46px; color:var(--gold3); margin:4px 0; }
+  .btn { width:100%; border:3px solid var(--brown); border-radius:16px; padding:12px; font-family:var(--display); font-size:22px; letter-spacing:.5px; cursor:pointer; color:#fff;
+    background:linear-gradient(180deg,#ffb347,#ff8a1a 55%,#f06a0a); box-shadow:0 5px 0 var(--brown); transition:transform .06s, box-shadow .06s;
+    text-shadow:-1.5px -1.5px 0 var(--brown),1.5px -1.5px 0 var(--brown),-1.5px 1.5px 0 var(--brown),1.5px 1.5px 0 var(--brown),0 2px 0 var(--brown); }
+  .btn:active { transform:translateY(4px); box-shadow:0 1px 0 var(--brown); }
+  .btn.ghost { background:var(--cream2); color:var(--brown); text-shadow:none; font-size:18px; margin-top:10px; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+  .row2 .btn.ghost { margin-top:0; }
+  .mclose { position:absolute; top:10px; right:10px; width:36px; height:36px; padding:0; border-radius:50%; border:3px solid var(--brown); background:#fff;
+    color:var(--brown); font-size:22px; font-weight:800; line-height:1; display:grid; place-items:center; cursor:pointer; box-shadow:0 3px 0 var(--brown); }
+  .mclose:active { transform:translateY(2px); box-shadow:0 1px 0 var(--brown); }
+  .code { margin:12px 0; padding:12px; border:3px dashed var(--orange); border-radius:14px; background:#fff; font-size:21px; font-weight:800; letter-spacing:3px; display:none; user-select:all; -webkit-user-select:all; }
+  input.txt { width:100%; padding:11px; border-radius:12px; border:3px solid var(--brown); font-family:inherit; font-size:16px; text-align:center; background:#fff; color:var(--brown); user-select:text; -webkit-user-select:text; }
+
+  /* tutorial */
+  .demo { display:flex; justify-content:center; align-items:center; gap:12px; margin:6px 0; }
+  .demo .h { width:76px; padding:10px 0 6px; border-radius:16px; font-size:12px; font-weight:800; background:#fff; border:3px solid var(--brown); color:#9a4a1e; }
+  .demo .h span { display:block; font-size:26px; line-height:1.2; color:var(--bg2); }
+  .demo .h.g { background:linear-gradient(180deg,#9ff7b4,#1fc85a); color:#063d1b; box-shadow:0 0 18px rgba(34,197,94,.9); animation:pulse .6s infinite alternate; }
+  .demo .h.g span { color:#063d1b; }
+  .phone { font-size:40px; display:inline-block; animation:tilt 1.6s infinite ease-in-out; transform-origin:50% 80%; }
+  @keyframes tilt { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-28deg)} 75%{transform:rotate(28deg)} }
+  .steps { text-align:left; font-size:14px; margin:6px 0 4px; padding-left:20px; }
+  .steps li { margin:4px 0; }
+  .steps b.g { color:#16a34a; }
+
+  /* reward tiers */
+  .tiers { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:4px 0; }
+  .tcell { border:3px solid var(--brown); border-radius:14px; padding:6px 2px; background:#fff; line-height:1.15; }
+  .tcell .ti { font-size:22px; }
+  .tcell .tn { font-family:var(--display); font-size:14px; }
+  .tcell .tp { font-size:11px; color:#7a5a30; }
+  .tcell .tc { font-weight:800; font-size:13px; color:var(--orange); }
+  .tcell.diamond { background:#e6f6ff; } .tcell.gold { background:#fff3c4; } .tcell.silver { background:#eef1f5; } .tcell.bronze { background:#fbe6d6; }
+  .tcell.cur { outline:3px solid var(--orange); outline-offset:1px; }
+  .tnote { font-size:12px; color:#7a5a30; margin:4px 0 12px; }
+
+  /* summary */
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0 12px; }
+  .grid2 div { background:#fff; border:3px solid var(--brown); border-radius:14px; padding:8px 6px; }
+  .grid2 b { display:block; font-family:var(--display); font-weight:400; font-size:28px; color:var(--bg2); font-variant-numeric:tabular-nums; }
+  .grid2 span { font-size:12px; color:#7a5a30; }
+  .tier { display:inline-block; padding:3px 12px; border-radius:999px; border:2px solid var(--brown); background:#fff; font-weight:800; font-size:14px; }
+
+  /* leaderboard */
+  .melabel { text-align:left; font-family:var(--display); font-size:16px; color:var(--orange); margin:2px 0 4px; }
+  .mecard { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:16px; border:3px solid var(--brown);
+    background:linear-gradient(180deg,#ffd27a,#ffb347); box-shadow:0 4px 0 var(--brown); margin-bottom:12px; text-align:left; min-height:62px; }
+  .mecard .mr { font-family:var(--display); font-size:30px; min-width:52px; text-align:center; }
+  .mecard .mr small { display:block; font-family:'Kanit',sans-serif; font-size:10px; font-weight:600; }
+  .mecard .msg { flex:1; font-weight:600; font-size:14px; }
+  .lb-list { max-height:min(38vh,360px); overflow-y:auto; margin:4px 0 12px; text-align:left; padding-right:2px; }
+  .lb-empty { text-align:center; color:#7a5a30; padding:16px 0; }
+  .lb-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:14px; background:#fff; border:2px solid #ecd3ad; margin-bottom:6px; }
+  .lb-row.me { border:3px solid var(--orange); background:#fff1e0; }
+  .lb-rank { width:30px; text-align:center; font-family:var(--display); font-size:18px; color:#8a6a40; flex:none; }
+  .lb-name { flex:1; min-width:0; font-weight:800; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lb-name em { font-style:normal; font-size:11px; color:var(--orange); }
+  .chip { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; font-size:10px; font-weight:800; vertical-align:middle; border:1.5px solid rgba(59,36,20,.25); }
+  .chip.diamond { background:#d9f1ff; color:#0b5f8a; } .chip.gold { background:#fff1c2; color:#9a6b00; }
+  .chip.silver { background:#eceff3; color:#4b5563; } .chip.bronze { background:#f8e3d3; color:#8a4b1f; }
+  .lb-pts { font-family:var(--display); font-size:22px; color:var(--bg2); font-variant-numeric:tabular-nums; flex:none; text-align:right; line-height:1; }
+  .lb-pts .u { font-size:12px; }
+  .lb-pts small { display:block; font-family:'Kanit',sans-serif; font-size:12px; font-weight:600; color:#8a6a40; margin-top:3px; }
+  .lb-head { display:flex; justify-content:space-between; align-items:baseline; }
+
+  /* settings */
+  .srow { display:flex; align-items:center; gap:12px; padding:12px; border:3px solid var(--brown); border-radius:16px; background:#fff; margin-bottom:10px; text-align:left; }
+  .srow .sic { font-size:24px; width:30px; text-align:center; }
+  .srow .stx { flex:1; }
+  .srow .stx b { display:block; font-size:16px; }
+  .srow .stx small { color:#7a5a30; font-size:12px; }
+  .sw { width:62px; height:34px; border-radius:999px; border:3px solid var(--brown); background:#d9c7ad; position:relative; padding:0; cursor:pointer; flex:none; transition:background .15s; }
+  .sw i { position:absolute; top:2px; left:2px; width:24px; height:24px; border-radius:50%; background:#fff; border:2px solid var(--brown); transition:left .15s; }
+  .sw[aria-checked="true"] { background:#3bc46a; }
+  .sw[aria-checked="true"] i { left:30px; }
+  .seg { display:flex; border:3px solid var(--brown); border-radius:12px; overflow:hidden; flex:none; }
+  .seg button { border:0; padding:6px 12px; font-family:inherit; font-weight:800; font-size:14px; background:#fff; color:var(--brown); cursor:pointer; }
+  .seg button.on { background:var(--orange); color:#fff; }
+  .srow.col { flex-direction:column; align-items:stretch; gap:6px; }
+</style>
+</head>
+<body class="home">
+<div class="app">
+  <div class="topbar home-only">
+    <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
+    <button class="icon-btn" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.4 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.9h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM12.9 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-.9 0)"/></svg></button>
   </div>
-  <div class="bar"><div id="fill"></div></div>
-  <div id="progress"></div>
+
+  <header class="home-only">
+    <div class="logo"><span class="l1 outline">SHOGI</span><span class="l2 outline">COMBO <i>RUSH</i></span></div>
+    <div class="tagline" data-i18n="tagline"></div>
+  </header>
+  <div class="logo-sm game-only">SHOGI COMBO <i>RUSH</i></div>
+
+  <div class="stats game-only">
+    <div class="stat"><div class="label" data-i18n="score"></div><div class="value" id="coins">0</div></div>
+    <div class="stat"><div class="label" data-i18n="timeLeft"></div><div class="value" id="timer">25</div></div>
+  </div>
+  <div class="bar game-only"><div id="fill"></div></div>
+  <div id="progress" class="game-only"></div>
 
   <div class="stage" id="stage">
     <div id="combo"></div>
-    <div id="warn">⏰ Last 5 seconds! Hurry!</div>
-    <div id="cue"></div>
-    <div id="coin" role="img" aria-label="Cute dog mascot">
+    <div id="warn" data-i18n="warn"></div>
+    <div id="cue" class="outline"></div>
+    <div id="coin" role="img" aria-label="Shogi the dog">
 <svg viewBox="0 0 200 270" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" stroke-linecap="round">
   <ellipse cx="100" cy="262" rx="54" ry="7" fill="rgba(0,0,0,.22)"/>
   <g class="m-body">
@@ -249,44 +309,69 @@
     </g>
   </g>
 </svg>
-</div>
+    </div>
   </div>
 
-  <div class="hands" id="hands">
-    <button class="hand left" id="btnL" disabled><span class="arrow"><svg viewBox="0 0 48 48"><path d="M22 8 L6 24 L22 40 L22 30 L42 30 L42 18 L22 18 Z"/></svg></span><span class="lbl">LEFT</span></button>
-    <button class="hand right" id="btnR" disabled><span class="arrow"><svg viewBox="0 0 48 48"><path d="M26 8 L42 24 L26 40 L26 30 L6 30 L6 18 L26 18 Z"/></svg></span><span class="lbl">RIGHT</span></button>
+  <div class="menu home-only">
+    <button class="menu-btn play" id="playBtn">▶ <span data-i18n="play"></span></button>
+    <button class="menu-btn cream" id="lbBtn">🏆 <span data-i18n="leaderboard"></span></button>
+    <div class="best-line" id="bestLine"></div>
   </div>
 
-  <button id="start">▶ Start</button>
-  <button id="lbBtn" style="display:none;background:transparent;border:1px solid var(--line);color:#fff;border-radius:12px;padding:9px;font-weight:600;cursor:pointer">🏆 Leaderboard</button>
-  <div class="hint" id="hint">Every correct tap earns coins · max 1 coin per round.</div>
+  <div class="hands game-only" id="hands">
+    <button class="hand left" id="btnL" disabled><span class="arrow"><svg viewBox="0 0 48 48"><path d="M22 8 L6 24 L22 40 L22 30 L42 30 L42 18 L22 18 Z"/></svg></span><span class="lbl" data-i18n="left"></span></button>
+    <button class="hand right" id="btnR" disabled><span class="arrow"><svg viewBox="0 0 48 48"><path d="M26 8 L42 24 L26 40 L26 30 L6 30 L6 18 L26 18 Z"/></svg></span><span class="lbl" data-i18n="right"></span></button>
+  </div>
+  <div class="hint game-only" id="hint"></div>
 </div>
 
+<!-- How to play -->
 <div class="overlay" id="intro">
   <div class="modal">
-    <h2>How to play</h2>
+    <button class="mclose" aria-label="Close">&times;</button>
+    <h2 data-i18n="howto"></h2>
     <div class="demo">
-      <div class="h"><span>◀</span>LEFT</div>
-      <div class="h g"><span>▶</span>RIGHT</div>
+      <div class="h"><span>◀</span><span data-i18n="left" style="font-size:12px;color:inherit;display:inline"></span></div>
+      <div class="phone">📱</div>
+      <div class="h g"><span>▶</span><span data-i18n="right" style="font-size:12px;color:inherit;display:inline"></span></div>
     </div>
-    <div class="phone">📱</div>
     <ol class="steps">
-      <li>Tap <b>or tilt your phone</b> toward the <b style="color:#16a34a">GREEN</b> button.</li>
-      <li>Correct tap = <b>+1 pt</b>. Keep the combo going: <b>10 → x2, 20 → x3, 30 → x4</b> points per tap.</li><li>Wrong = <b>-<span class="pen"></span> pts</b> and combo resets.</li>
-      <li><b class="ppc"></b> pts = 1 coin, up to <b class="goal"></b> max in <b class="secs"></b> seconds.</li>
+      <li data-i18n-html="how1"></li><li data-i18n-html="how2"></li><li data-i18n-html="how3"></li><li data-i18n-html="how4"></li>
     </ol>
-    <input id="nick" maxlength="16" placeholder="Your nickname" autocomplete="off"
-      style="width:100%;padding:12px;border-radius:12px;border:1px solid #d9b98a;font-size:16px;margin:0 0 12px;text-align:center;user-select:text;-webkit-user-select:text">
-    <button id="gotit">Got it — let's go!</button>
+    <h3 data-i18n="rewardTiers"></h3>
+    <div class="tiers" data-tiers></div>
+    <div class="tnote" data-i18n="noRewardBelow"></div>
+    <input id="nick" class="txt" maxlength="16" autocomplete="off" data-i18n-ph="nickPh" style="margin-bottom:12px">
+    <button id="gotit" class="btn" data-i18n="gotit"></button>
   </div>
 </div>
 
+<!-- Settings -->
+<div class="overlay" id="set">
+  <div class="modal">
+    <button class="mclose" aria-label="Close">&times;</button>
+    <h2 data-i18n="settings"></h2>
+    <div class="srow"><span class="sic">🔊</span><div class="stx"><b data-i18n="sound"></b></div><button class="sw" id="swSound" role="switch" aria-checked="true"><i></i></button></div>
+    <div class="srow"><span class="sic">📳</span><div class="stx"><b data-i18n="vibration"></b><small data-i18n="vibSub"></small></div><button class="sw" id="swVib" role="switch" aria-checked="true"><i></i></button></div>
+    <div class="srow"><span class="sic">🌐</span><div class="stx"><b data-i18n="language"></b></div><div class="seg"><button data-lang="th">ไทย</button><button data-lang="en">EN</button></div></div>
+    <div class="srow col"><b data-i18n="nickname"></b><input id="nick2" class="txt" maxlength="16" autocomplete="off" data-i18n-ph="nickPh"></div>
+    <button id="setDone" class="btn" data-i18n="done"></button>
+  </div>
+</div>
+
+<!-- Leaderboard -->
 <div class="overlay" id="lb">
   <div class="modal">
     <button class="mclose" aria-label="Close">&times;</button>
-    <h2>🏆 Leaderboard</h2>
-    <div id="lbList" class="lb-list"><div class="lb-empty">Loading…</div></div>
-    <button id="lbClose">Close</button>
+    <h2>🏆 <span data-i18n="leaderboard"></span></h2>
+    <div class="melabel" data-i18n="yourRank"></div>
+    <div class="mecard" id="meCard"></div>
+    <h3 data-i18n="rewardTiers" style="text-align:left;margin-top:0"></h3>
+    <div class="tiers" data-tiers></div>
+    <div class="tnote" data-i18n="noRewardBelow"></div>
+    <div class="lb-head"><h3 data-i18n="top100" style="margin:0"></h3></div>
+    <div id="lbList" class="lb-list"></div>
+    <button id="lbClose" class="btn" data-i18n="close"></button>
   </div>
 </div>
 
@@ -297,12 +382,12 @@
     <h2 id="ovTitle"></h2>
     <span class="tier" id="tier"></span>
     <div class="grid2">
-      <div><b id="sHits">0</b><span>correct hits</span></div>
-      <div><b id="sMiss">0</b><span>wrong hits</span></div>
-      <div><b id="sCombo">0</b><span>best combo</span></div>
-      <div><b id="sAcc">0%</b><span>accuracy</span></div>
+      <div><b id="sHits">0</b><span data-i18n="hits"></span></div>
+      <div><b id="sMiss">0</b><span data-i18n="wrongHits"></span></div>
+      <div><b id="sCombo">0</b><span data-i18n="bestCombo"></span></div>
+      <div><b id="sAcc">0%</b><span data-i18n="accuracy"></span></div>
     </div>
-    <button id="next">Next</button>
+    <button id="next" class="btn" data-i18n="next"></button>
   </div>
 </div>
 
@@ -314,29 +399,122 @@
     <div class="big" id="rwCoins"></div>
     <p id="rwMsg"></p>
     <div class="code" id="code"></div>
-    <button id="again">Play again</button>
-    <button id="share" class="ghost">Share with friends</button>
+    <button id="again" class="btn" data-i18n="playAgain"></button>
+    <div class="row2">
+      <button id="homeBtn" class="btn ghost" data-i18n="home"></button>
+      <button id="share" class="btn ghost" data-i18n="share"></button>
+    </div>
   </div>
 </div>
 
 <script>
-// ---- Config ----
-const MAX_COINS       = 1.00;   // max reward per round
-const POINTS_PER_COIN = 200;    // 200 pts = 1 coin (so 200 pts is the cap)
-const MAX_POINTS      = Math.round(MAX_COINS * POINTS_PER_COIN);
-const WRONG_PENALTY   = 2;      // points lost on a wrong tap (combo also resets)
-const MULT_STEPS      = [[30, 4, 'PERFECT', 'l3'], [20, 3, 'GREAT', 'l2'], [10, 2, 'GOOD', ''], [0, 1, 'NICE', '']]; // [combo >=, multiplier, label, css]
-const API_URL         = 'https://shake-coin-api.panupongcpp.workers.dev';     // e.g. 'https://shake-coin-api.<you>.workers.dev' (empty = offline mode, unverified codes)
-const ROUND_SECONDS   = 25;
-const TILT_DEG        = 25;     // tilt angle that counts as a left/right tilt
-const TILT_RESET_DEG  = 10;     // return to within this angle before the next tilt counts
+// ---- Config (keep in sync with worker/src/index.js) ----
+const MAX_POINTS     = 200;     // round ends at 200 pts
+const DAILY_MAX      = 1;       // max coins per device per day
+const WRONG_PENALTY  = 2;       // points lost on a wrong tap (combo also resets)
+const MULT_STEPS     = [[30, 4, 'PERFECT', 'l3'], [20, 3, 'GREAT', 'l2'], [10, 2, 'GOOD', ''], [0, 1, 'NICE', '']]; // [combo >=, multiplier, label, css]
+const TIERS          = [        // reward per round by score (highest first)
+  { id: 'diamond', icon: '💎', min: 200, coin: 1.00 },
+  { id: 'gold',    icon: '🥇', min: 150, coin: 0.75 },
+  { id: 'silver',  icon: '🥈', min: 100, coin: 0.50 },
+  { id: 'bronze',  icon: '🥉', min: 50,  coin: 0.25 },
+];
+const API_URL        = 'https://shake-coin-api.panupongcpp.workers.dev';
+const ROUND_SECONDS  = 25;
+const TILT_DEG       = 25;      // tilt angle that counts as a left/right tilt
+const TILT_RESET_DEG = 10;      // return to within this angle before the next tilt counts
 // ----------------
 
 const $ = id => document.getElementById(id);
+const $$ = sel => document.querySelectorAll(sel);
 const stepFor = c => MULT_STEPS.find(s => c >= s[0]);
-const coinsFor = p => Math.min(MAX_COINS, Math.floor(p / POINTS_PER_COIN * 100) / 100);
+const tierFor = p => TIERS.find(t => p >= t.min) || null;
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const esc = s => String(s).replace(/[<>&"]/g, '');
 
-let coins = 0, points = 0, timeLeft = ROUND_SECONDS, running = false, timerId = null, lastShake = 0, sensorOn = false;
+// ---- i18n ----
+const I18N = {
+  en: {
+    tagline: 'Tap the green · chain combos · win coins!', play: 'PLAY', leaderboard: 'LEADERBOARD', howto: 'How to play', settings: 'Settings',
+    score: 'Score', timeLeft: 'Time Left', left: 'LEFT', right: 'RIGHT', tap: ' · TAP!', warn: '⏰ Last 5 seconds! Hurry!', go: 'TAP GREEN!',
+    hintPlay: 'Tap the <b class="g">GREEN</b> button (or tilt your phone that way)', hintReady: 'Get ready — tap only the <b class="g">GREEN</b> button!',
+    how1: 'Tap — <b>or tilt your phone</b> — toward the <b class="g">GREEN</b> button.',
+    how2: 'Correct = <b>+1 pt</b>. Combo <b>10 / 20 / 30</b> → <b>x2 / x3 / x4</b> per tap.',
+    how3: 'Wrong = <b>-{pen} pts</b> and the combo resets.',
+    how4: '<b>{secs} seconds</b> per round · ends early at <b>{max} pts</b>.',
+    rewardTiers: 'Reward tiers', noRewardBelow: 'Below 50 pts = no reward · max {d} coin per day', ptsPlus: '{n}+ pts', coinN: '{c} coin',
+    nickPh: 'Your nickname', gotit: "Got it — let's go!", sound: 'Sound', vibration: 'Vibration', vibSub: 'Vibrate & shake when you tap',
+    language: 'Language', nickname: 'Nickname', done: 'Done', close: 'Close',
+    yourRank: 'Your rank', notRanked: 'Not in Top 100 yet', noPlay: "You haven't played yet — tap PLAY!", best: 'Best', top100: 'Top 100',
+    you: 'you', loading: 'Loading…', empty: 'No scores yet — be the first!', lbErr: 'Could not load leaderboard.',
+    maxReached: '🎉 Max score!', timesUp: "⏱ Time's up!", hits: 'correct hits', wrongHits: 'wrong hits', bestCombo: 'best combo', accuracy: 'accuracy',
+    next: 'Next', playAgain: '▶ Play again', home: '🏠 Home', share: '📤 Share', copied: 'Copied ✔',
+    verifying: 'Verifying…', checking: 'Checking your result with the server.', youEarned: '🎁 You earned', noRewardT: 'No reward', coins: 'coins',
+    verified: 'Reward verified! Show this code to claim your coins.',
+    partial: '{tier} tier = {c} coins, but only {r} fits today\'s {d}-coin limit. Reward verified!',
+    reachTier: 'Score 50+ pts (Bronze) to earn a reward. Try again!',
+    daily: "You already got today's max of {d} coin on this device. Come back tomorrow!",
+    unavailable: 'Reward unavailable.', cantVerify: 'Could not verify', rejected: 'The server rejected this result.',
+    offline: "Couldn't reach the server. Please play again.", rank: 'Rank #{n}', noTier: 'No tier',
+    shareText: 'I scored {p} pts in Shogi Combo Rush (best combo x{c})! Can you beat me?', comboSmall: '{n} combo', pts: 'pts', bestHome: '⭐ Your best: {p} pts',
+    t_diamond: 'Diamond', t_gold: 'Gold', t_silver: 'Silver', t_bronze: 'Bronze',
+  },
+  th: {
+    tagline: 'แตะปุ่มเขียว ต่อคอมโบ ลุ้นรับ coin!', play: 'เล่นเลย', leaderboard: 'อันดับ', howto: 'วิธีเล่น', settings: 'ตั้งค่า',
+    score: 'คะแนน', timeLeft: 'เวลาที่เหลือ', left: 'ซ้าย', right: 'ขวา', tap: ' · แตะ!', warn: '⏰ 5 วิสุดท้าย รีบกด!', go: 'กดสีเขียว!',
+    hintPlay: 'แตะปุ่ม<b class="g">สีเขียว</b> (หรือเอียงมือถือไปทางนั้น)', hintReady: 'เตรียมตัว — แตะเฉพาะปุ่ม<b class="g">สีเขียว</b>!',
+    how1: 'แตะ <b>หรือเอียงมือถือ</b> ไปทางปุ่ม<b class="g">สีเขียว</b>',
+    how2: 'ถูก = <b>+1 แต้ม</b> · คอมโบ <b>10 / 20 / 30</b> ได้ <b>x2 / x3 / x4</b> ต่อครั้ง',
+    how3: 'ผิด = <b>-{pen} แต้ม</b> และคอมโบเริ่มใหม่',
+    how4: 'รอบละ <b>{secs} วินาที</b> · ครบ <b>{max} แต้ม</b> จบทันที',
+    rewardTiers: 'ระดับรางวัล', noRewardBelow: 'ต่ำกว่า 50 แต้ม = ไม่ได้รางวัล · รับได้สูงสุด {d} coin ต่อวัน', ptsPlus: '{n}+ แต้ม', coinN: '{c} coin',
+    nickPh: 'ชื่อเล่นของคุณ', gotit: 'เข้าใจแล้ว เริ่มเลย!', sound: 'เสียง', vibration: 'การสั่น', vibSub: 'สั่นและเขย่าจอเมื่อกดปุ่ม',
+    language: 'ภาษา', nickname: 'ชื่อเล่น', done: 'เสร็จสิ้น', close: 'ปิด',
+    yourRank: 'อันดับของคุณ', notRanked: 'ยังไม่ติด Top 100', noPlay: 'ยังไม่เคยเล่น — กดเล่นเลย!', best: 'ดีที่สุด', top100: 'Top 100',
+    you: 'คุณ', loading: 'กำลังโหลด…', empty: 'ยังไม่มีคะแนน — มาเป็นคนแรก!', lbErr: 'โหลดอันดับไม่สำเร็จ',
+    maxReached: '🎉 คะแนนเต็ม!', timesUp: '⏱ หมดเวลา!', hits: 'กดถูก', wrongHits: 'กดผิด', bestCombo: 'คอมโบสูงสุด', accuracy: 'ความแม่นยำ',
+    next: 'ถัดไป', playAgain: '▶ เล่นอีกครั้ง', home: '🏠 หน้าหลัก', share: '📤 แชร์', copied: 'คัดลอกแล้ว ✔',
+    verifying: 'กำลังตรวจสอบ…', checking: 'กำลังตรวจผลกับเซิร์ฟเวอร์', youEarned: '🎁 คุณได้รับ', noRewardT: 'ไม่ได้รางวัล', coins: 'coin',
+    verified: 'ยืนยันรางวัลแล้ว! แสดงโค้ดนี้เพื่อรับ coin',
+    partial: 'ระดับ{tier} = {c} coin แต่วันนี้รับได้อีกแค่ {r} coin (จำกัด {d} coin/วัน) ยืนยันรางวัลแล้ว!',
+    reachTier: 'ทำให้ถึง 50 แต้ม (ระดับทองแดง) เพื่อรับรางวัล ลองอีกครั้ง!',
+    daily: 'วันนี้อุปกรณ์นี้รับครบ {d} coin แล้ว พรุ่งนี้มาใหม่นะ!',
+    unavailable: 'ไม่สามารถรับรางวัลได้', cantVerify: 'ตรวจสอบไม่สำเร็จ', rejected: 'เซิร์ฟเวอร์ไม่ยอมรับผลนี้',
+    offline: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองเล่นใหม่อีกครั้ง', rank: 'อันดับ #{n}', noTier: 'ยังไม่ถึงระดับ',
+    shareText: 'ฉันทำได้ {p} แต้มใน Shogi Combo Rush (คอมโบสูงสุด x{c})! มาแข่งกัน!', comboSmall: 'คอมโบ {n}', pts: 'แต้ม', bestHome: '⭐ สถิติของคุณ: {p} แต้ม',
+    t_diamond: 'เพชร', t_gold: 'ทอง', t_silver: 'เงิน', t_bronze: 'ทองแดง',
+  },
+};
+let lang = store.get('sc.lang') || ((navigator.language || '').toLowerCase().startsWith('th') ? 'th' : 'en');
+const VARS = { pen: WRONG_PENALTY, secs: ROUND_SECONDS, max: MAX_POINTS, d: DAILY_MAX };
+function t(key, vars) {
+  const s = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  return s.replace(/\{(\w+)\}/g, (m, k) => { const v = (vars && k in vars) ? vars[k] : VARS[k]; return v != null ? v : m; });
+}
+const tierName = tr => tr ? `${tr.icon} ${t('t_' + tr.id)}` : t('noTier');
+
+function tiersHTML(cur) {
+  return TIERS.map(tr => `<div class="tcell ${tr.id}${cur && cur.id === tr.id ? ' cur' : ''}"><div class="ti">${tr.icon}</div><div class="tn">${t('t_' + tr.id)}</div>
+    <div class="tp">${t('ptsPlus', { n: tr.min })}</div><div class="tc">${t('coinN', { c: tr.coin.toFixed(2) })}</div></div>`).join('');
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  $$('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+  $$('[data-i18n-html]').forEach(el => el.innerHTML = t(el.dataset.i18nHtml));
+  $$('[data-i18n-ph]').forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  $$('.hand .lbl').forEach(el => el.dataset.tap = t('tap'));
+  $$('[data-tiers]').forEach(el => el.innerHTML = tiersHTML(lbMe && lbMe.points != null && $('lb').contains(el) ? tierFor(lbMe.points) : null));
+  $$('.seg button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  $('hint').innerHTML = t(running ? 'hintPlay' : 'hintReady');
+  renderBest();
+  if (lbData) renderLb();
+}
+
+// ---- Settings ----
+let vibOn = store.get('sc.vib') !== '0';
+
+let points = 0, timeLeft = ROUND_SECONDS, running = false, counting = false, timerId = null, sensorOn = false;
 let target = 'L';
 function setTarget() {
   target = Math.random() < 0.5 ? 'L' : 'R';
@@ -345,17 +523,16 @@ function setTarget() {
   $('hands').classList.toggle('playing', running);
 }
 function cue(text) { const c = $('cue'); c.textContent = text; c.classList.remove('show'); void c.offsetWidth; c.classList.add('show'); }
-$('start').textContent = `▶ Start (${ROUND_SECONDS}s)`;
 
 function render() {
   $('coins').textContent = points;
   $('fill').style.width = Math.min(100, points / MAX_POINTS * 100) + '%';
-  $('progress').textContent = `${points} / ${MAX_POINTS} pts`;
+  const tr = tierFor(points);
+  $('progress').textContent = `${points} / ${MAX_POINTS} ${t('pts')}` + (tr ? ` · ${tierName(tr)}` : '');
   $('timer').textContent = timeLeft;
   $('timer').classList.toggle('low', running && timeLeft <= 5);
 }
 
-// side: 'L' | 'R' (tap or tilt)
 let combo = 0, bestCombo = 0, hits = 0, misses = 0, startedAt = 0, finishedAt = 0, moodTimer = null;
 
 function showCombo() {
@@ -363,7 +540,7 @@ function showCombo() {
   if (combo < 2) { el.classList.remove('show'); return; }
   const s = stepFor(combo);
   el.className = 'show ' + s[3];
-  el.innerHTML = `${s[2]} x${s[1]}<small>${combo} combo</small>`;
+  el.innerHTML = `${s[2]} x${s[1]}<small>${t('comboSmall', { n: combo })}</small>`;
   el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
 }
 
@@ -381,7 +558,7 @@ function coinRain(n) {
 // ---- Sound: procedural chiptune + SFX (Web Audio, no audio files) ----
 const Sound = (() => {
   let ctx = null, master = null, music = null, timer = null, step = 0, nextTime = 0, bpm = 140, intense = 0, noiseBuf = null;
-  let muted = false; try { muted = localStorage.getItem('pt.mute') === '1'; } catch (e) {}
+  let muted = store.get('pt.mute') === '1';
   const midi = n => 440 * Math.pow(2, (n - 69) / 12);
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -412,13 +589,13 @@ const Sound = (() => {
   const arp = [0, 1, 2, 1, 2, 1, 0, 1, 0, 1, 2, 3, 2, 1, 0, 2];
   function playStep(s, t) {
     const ch = chords[Math.floor(s / 16) % 4], i = s % 16, dur = 60 / bpm / 4;
-    if (i % 4 === 0) tone(150, t, 0.14, 'sine', 0.9, music, 45);                          // kick
-    if (intense >= 2 && i % 4 === 2) tone(150, t, 0.1, 'sine', 0.6, music, 50);           // double kick when urgent
-    if (i % 8 === 4) noise(t, 0.12, 0.35, 1500);                                          // snare
-    if (i % 2 === 1 || (intense >= 1 && i % 2 === 0)) noise(t, 0.035, 0.18, 7000);       // hi-hat (8ths → 16ths)
-    if (i % 2 === 0) tone(midi(ch[0] - 24), t, dur * 1.8, 'triangle', 0.4, music);        // bass
+    if (i % 4 === 0) tone(150, t, 0.14, 'sine', 0.9, music, 45);
+    if (intense >= 2 && i % 4 === 2) tone(150, t, 0.1, 'sine', 0.6, music, 50);
+    if (i % 8 === 4) noise(t, 0.12, 0.35, 1500);
+    if (i % 2 === 1 || (intense >= 1 && i % 2 === 0)) noise(t, 0.035, 0.18, 7000);
+    if (i % 2 === 0) tone(midi(ch[0] - 24), t, dur * 1.8, 'triangle', 0.4, music);
     const n = arp[i], note = (n < 3 ? ch[n] : ch[0] + 12) + (intense >= 2 ? 12 : 0);
-    tone(midi(note), t, dur * 0.9, 'square', intense ? 0.11 : 0.07, music);               // lead arpeggio
+    tone(midi(note), t, dur * 0.9, 'square', intense ? 0.11 : 0.07, music);
   }
   function scheduler() { while (nextTime < ctx.currentTime + 0.12) { playStep(step, nextTime); nextTime += 60 / bpm / 4; step++; } }
   return {
@@ -431,15 +608,13 @@ const Sound = (() => {
     hit(mult) { if (!ctx) return; const t = ctx.currentTime; tone(midi(72 + mult * 3), t, 0.07, 'square', 0.16); tone(midi(79 + mult * 3), t + 0.035, 0.08, 'square', 0.12); },
     miss() { if (ctx) tone(200, ctx.currentTime, 0.25, 'sawtooth', 0.22, master, 80); },
     end(good) { if (!ctx) return; const t = ctx.currentTime; (good ? [72, 76, 79, 84] : [67, 64, 60]).forEach((n, k) => tone(midi(n), t + k * 0.13, 0.25, 'square', 0.2)); },
-    toggleMute() { muted = !muted; try { localStorage.setItem('pt.mute', muted ? '1' : '0'); } catch (e) {} if (master) master.gain.value = muted ? 0 : 0.6; return muted; },
+    setMuted(m) { muted = m; store.set('pt.mute', m ? '1' : '0'); if (master) master.gain.value = m ? 0 : 0.6; },
     isMuted() { return muted; },
   };
 })();
 
-// Haptics: Android uses the Vibration API; iOS Safari (18+) has no Vibration API,
-// but toggling a native <input switch> via its label fires the system haptic.
-// iOS only grants the haptic inside a real user-activation event (touchend / click), not on pointerdown,
-// so for iOS we remember the result on pointerdown and fire the haptic on touchend.
+// Haptics (respects the Vibration setting): Android uses the Vibration API; iOS Safari 18+ has none,
+// but toggling a native <input switch> via its label fires the system haptic — only inside touchend/click.
 let pendingHaptic = null;
 function iosHaptic() {
   const lbl = document.createElement('label'), inp = document.createElement('input');
@@ -448,10 +623,11 @@ function iosHaptic() {
   document.body.appendChild(lbl); lbl.click(); lbl.remove();
 }
 function screenShake(ok) {
-  const a = document.querySelector('.app'); if (!a) return;
+  const a = document.querySelector('.app');
   a.classList.remove('jolt', 'quake'); void a.offsetWidth; a.classList.add(ok ? 'jolt' : 'quake');
 }
 function haptic(ok) {
+  if (!vibOn) return;
   screenShake(ok);
   if (navigator.vibrate) { try { navigator.vibrate(ok ? 40 : [90, 50, 90]); } catch (e) {} return; }
   pendingHaptic = ok;
@@ -468,7 +644,6 @@ function press(side) {
   let gain;
   if (ok) { combo++; gain = stepFor(combo)[1]; points = Math.min(MAX_POINTS, points + gain); }
   else { gain = -Math.min(points, WRONG_PENALTY); points += gain; }
-  coins = coinsFor(points);
   const c = $('coin');
   c.classList.remove('pop', 'sad', 'happy', 'raise-l', 'raise-r'); void c.offsetWidth;
   const f = document.createElement('div'); f.className = 'float' + (ok ? '' : ' neg');
@@ -496,27 +671,37 @@ function press(side) {
   else setTimeout(() => { if (running) setTarget(); }, 260);
 }
 
-function countdownStart() {
-  if (running) return;
-  $('start').disabled = true;
+function closeOverlays() { $$('.overlay').forEach(o => o.classList.remove('show')); }
+function clearMascot() { $('coin').classList.remove('cheer', 'sad', 'happy', 'hot', 'raise-l', 'raise-r', 'pop'); }
+
+function startGame() {
+  if (running || counting) return;
+  closeOverlays(); clearMascot();
+  document.body.className = 'game';
+  points = 0; timeLeft = ROUND_SECONDS; render();
+  $('btnL').disabled = $('btnR').disabled = true;
+  $('combo').className = ''; $('warn').classList.remove('show');
   Sound.init();
-  $('hint').innerHTML = 'Get ready — tap only the <b style="color:#8cf5a6">GREEN</b> button!';
+  $('hint').innerHTML = t('hintReady');
+  counting = true;
   let n = 3;
-  const tick = () => { if (n > 0) { cue(String(n)); Sound.beep(false); n--; setTimeout(tick, 800); } else { Sound.beep(true); $('start').disabled = false; startRound(); } };
+  const tick = () => {
+    if (document.body.className !== 'game') { counting = false; return; }
+    if (n > 0) { cue(String(n)); Sound.beep(false); n--; setTimeout(tick, 800); }
+    else { Sound.beep(true); counting = false; startRound(); }
+  };
   tick();
 }
 
 function startRound() {
-  coins = 0; timeLeft = ROUND_SECONDS; running = true;
-  combo = bestCombo = hits = misses = points = 0; coins = 0; startedAt = Date.now();
+  timeLeft = ROUND_SECONDS; running = true;
+  combo = bestCombo = hits = misses = points = 0; startedAt = Date.now();
   sidP = API_URL ? api('/api/start', { deviceId }).then(r => r.sid).catch(() => null) : null;
-  $('combo').className = ''; $('warn').classList.remove('show'); $('coin').classList.remove('hot', 'sad', 'happy', 'cheer', 'raise-l', 'raise-r');
-  $('start').style.display = 'none';
   $('btnL').disabled = $('btnR').disabled = false;
-  $('hint').innerHTML = 'Tap the <b style="color:#8cf5a6">GREEN</b> button (or tilt your phone that way)';
+  $('hint').innerHTML = t('hintPlay');
   setTarget();
   Sound.start(); Sound.setTimeLeft(ROUND_SECONDS);
-  cue('TAP GREEN!');
+  cue(t('go'));
   render();
   timerId = setInterval(() => {
     timeLeft--; render(); Sound.setTimeLeft(timeLeft); if (timeLeft > 0 && timeLeft <= 5) Sound.tick();
@@ -525,15 +710,12 @@ function startRound() {
   }, 1000);
 }
 
-function newCode() { return 'SHAKE-' + Math.random().toString(36).slice(2, 8).toUpperCase(); }
-
-// ---- Backend (optional): leaderboard + server-verified reward codes ----
-const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+// ---- Backend: leaderboard + server-verified reward codes ----
 let deviceId = store.get('sc.dev') || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
 store.set('sc.dev', deviceId);
 let playerName = store.get('sc.name') || '';
 async function api(path, body) {
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
   try {
     const r = await fetch(API_URL + path, body
       ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal }
@@ -541,129 +723,151 @@ async function api(path, body) {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(j.error || 'http_' + r.status), { data: j });
     return j;
-  } finally { clearTimeout(t); }
+  } finally { clearTimeout(tm); }
 }
-let sidP = null, resultP = null, penalized = 0;
+let sidP = null, resultP = null;
 
-let lastWon = false;
+function renderBest() {
+  const b = Number(store.get('sc.best')) || 0;
+  $('bestLine').textContent = b > 0 ? t('bestHome', { p: b }) : '';
+}
+
 function endRound() {
   if (!running) return;
   running = false; clearInterval(timerId); finishedAt = Date.now();
-  Sound.stop(); Sound.end(points > 0);
+  const won = points >= MAX_POINTS, tr = tierFor(points);
+  Sound.stop(); Sound.end(!!tr);
   $('btnL').disabled = $('btnR').disabled = true;
   $('btnL').classList.remove('target', 'wrong'); $('btnR').classList.remove('target', 'wrong');
+  $('hands').classList.remove('playing');
   $('warn').classList.remove('show'); $('combo').classList.remove('show');
-  lastWon = coins >= MAX_COINS - 1e-9;
   clearTimeout(moodTimer);
   $('coin').classList.remove('happy', 'raise-l', 'raise-r', 'sad', 'hot');
-  $('coin').classList.add(lastWon ? 'cheer' : coins > 0 ? 'happy' : 'sad');
-  const secs = Math.max(1, (finishedAt - startedAt) / 1000);
-  const speed = hits / secs, total = hits + misses;
-  $('ovTitle').textContent = lastWon ? '🎉 Max reached!' : "⏱ Time's up!";
+  $('coin').classList.add(won ? 'cheer' : tr ? 'happy' : 'sad');
+  if (points > (Number(store.get('sc.best')) || 0)) store.set('sc.best', points);
+  const total = hits + misses;
+  $('ovTitle').textContent = won ? t('maxReached') : t('timesUp');
   $('sHits').textContent = hits;
   $('sMiss').textContent = misses;
   $('sCombo').textContent = bestCombo;
   $('sAcc').textContent = (total ? Math.round(hits / total * 100) : 0) + '%';
-  const tierText = (points >= MAX_POINTS ? '🥇 Gold' : points >= MAX_POINTS / 2 ? '🥈 Silver' : '🥉 Bronze') + ' · ' + points + ' pts';
+  const tierText = `${tierName(tr)} · ${points} ${t('pts')}`;
   $('tier').textContent = tierText;
   $('ov').classList.add('show');
   if (API_URL) {
     resultP = Promise.resolve(sidP).then(sid => sid
       ? api('/api/finish', { sid, name: playerName || 'Player', hits, misses, points, bestCombo, deviceId, secs: Math.min(ROUND_SECONDS, (finishedAt - startedAt) / 1000) })
       : Promise.reject(new Error('no_session')));
-    resultP.then(r => { if (r.rank) $('tier').textContent = tierText + ` · Rank #${r.rank}`; }).catch(() => {});
+    resultP.then(r => { if (r.rank) $('tier').textContent = tierText + ' · ' + t('rank', { n: r.rank }); }).catch(() => {});
   }
 }
 
 async function showReward() {
   $('ov').classList.remove('show');
   const code = $('code'); code.style.display = 'none';
-  let shownCoins = coins, msg, serverCode = null, title;
-  if (API_URL) {
-    $('rwTitle').textContent = 'Verifying…'; $('rwCoins').textContent = ''; $('rwMsg').textContent = 'Checking your result with the server.';
-    $('rw').classList.add('show');
-    try {
-      const r = await resultP;
-      shownCoins = r.rewardCoins != null ? r.rewardCoins : r.coins; serverCode = r.code;
-      if (serverCode) msg = r.rewardCoins < r.coins
-        ? `You earned ${r.coins.toFixed(2)} coins, but only ${r.rewardCoins.toFixed(2)} fits today's ${MAX_COINS}-coin limit. Reward verified!`
-        : 'Reward verified! Show this code to claim your coins.';
-      else if (r.coins <= 0) msg = 'No coins this round. Try again!';
-      else msg = r.rewardNote === 'daily_limit_reached' ? `You already got today's max of ${MAX_COINS} coin on this device. Come back tomorrow!` : 'Reward unavailable.';
-    } catch (e) {
-      shownCoins = 0; title = 'Could not verify';
-      msg = e.message === 'rejected' ? 'The server rejected this result.' : "Couldn't reach the server. Please play again.";
-    }
-  } else {
-    msg = coins > 0 ? 'Offline code (not verifiable).' : 'No coins this round. Try again!';
-    if (coins > 0) serverCode = newCode();
+  const tr = tierFor(points);
+  let shownCoins = 0, msg, serverCode = null, title;
+  $('rwTitle').textContent = t('verifying'); $('rwCoins').textContent = ''; $('rwMsg').textContent = t('checking');
+  $('rw').classList.add('show');
+  try {
+    const r = await resultP;
+    shownCoins = r.rewardCoins || 0; serverCode = r.code;
+    if (serverCode) msg = r.rewardCoins < r.coins
+      ? t('partial', { tier: t('t_' + r.tier), c: r.coins.toFixed(2), r: r.rewardCoins.toFixed(2) })
+      : t('verified');
+    else if (!r.coins) msg = t('reachTier');
+    else msg = r.rewardNote === 'daily_limit_reached' ? t('daily') : t('unavailable');
+  } catch (e) {
+    title = t('cantVerify');
+    msg = e.message === 'rejected' ? t('rejected') : t('offline');
   }
-  $('rwTitle').textContent = title || (shownCoins > 0 ? '🎁 You earned' : 'No reward');
-  $('rwCoins').textContent = shownCoins.toFixed(2) + ' coins';
+  $('rwTitle').textContent = title || (shownCoins > 0 ? t('youEarned') : t('noRewardT'));
+  $('rwCoins').textContent = shownCoins > 0 ? `${tr ? tr.icon + ' ' : ''}${shownCoins.toFixed(2)} ${t('coins')}` : '';
   $('rwMsg').textContent = msg;
   if (serverCode) { code.textContent = serverCode; code.style.display = 'block'; }
-  $('rw').classList.add('show');
 }
 
-function reset() {
-  $('rw').classList.remove('show'); $('ov').classList.remove('show');
-  $('share').textContent = 'Share with friends';
-  $('coin').classList.remove('cheer', 'sad', 'happy', 'hot');
-  coins = 0; timeLeft = ROUND_SECONDS; running = false;
-  $('start').style.display = 'block';
-  $('hint').textContent = 'Every correct tap earns coins · max 1 coin per round.';
-  render();
+function goHome() {
+  closeOverlays(); clearMascot();
+  running = false; counting = false; clearInterval(timerId); Sound.stop();
+  points = 0; timeLeft = ROUND_SECONDS; render();
+  $('share').textContent = t('share');
+  document.body.className = 'home';
+  renderBest();
 }
 
+// ---- Leaderboard: own rank pinned on top, Top 100, reward tiers ----
+let lbData = null, lbMe = null;
+function renderLb() {
+  const me = lbMe, card = $('meCard'), list = $('lbList');
+  if (!me) card.innerHTML = `<div class="mr">🐾</div><div class="msg">${t('noPlay')}</div>`;
+  else {
+    const tr = tierFor(me.points);
+    card.innerHTML = `<div class="mr">${me.rank ? '#' + me.rank : '—'}${me.rank ? '' : `<small>${t('notRanked')}</small>`}</div>
+      <div class="msg lb-name" style="white-space:normal">${esc(me.name)}${tr ? `<span class="chip ${tr.id}">${tierName(tr)}</span>` : ''}${me.rank ? '' : `<br><small>${t('best')}</small>`}</div>
+      <div class="lb-pts">${me.points}<span class="u"> ${t('pts')}</span><small>⏱ ${Math.min(ROUND_SECONDS, me.secs).toFixed(1)}s</small></div>`;
+  }
+  $$('#lb [data-tiers]').forEach(el => el.innerHTML = tiersHTML(me ? tierFor(me.points) : null));
+  if (!lbData.length) { list.innerHTML = `<div class="lb-empty">${t('empty')}</div>`; return; }
+  list.innerHTML = lbData.map((e, i) => {
+    const tr = tierFor(e.points), isMe = me && me.rank === i + 1;
+    return `<div class="lb-row${isMe ? ' me' : ''}"><span class="lb-rank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
+      <span class="lb-name">${esc(e.name)}${isMe ? ` <em>(${t('you')})</em>` : ''}${tr ? `<span class="chip ${tr.id}">${t('t_' + tr.id)}</span>` : ''}</span>
+      <span class="lb-pts">${e.points}<span class="u"> ${t('pts')}</span><small>⏱ ${Math.min(ROUND_SECONDS, e.secs).toFixed(1)}s</small></span></div>`;
+  }).join('');
+  const meRow = list.querySelector('.me'); if (meRow && meRow.scrollIntoView) setTimeout(() => meRow.scrollIntoView({ block: 'nearest' }), 50);
+}
+async function openLb() {
+  lbData = null;
+  $('meCard').innerHTML = `<div class="msg">${t('loading')}</div>`;
+  $('lbList').innerHTML = `<div class="lb-empty">${t('loading')}</div>`;
+  $$('#lb [data-tiers]').forEach(el => el.innerHTML = tiersHTML(null));
+  $('lb').classList.add('show');
+  try {
+    const r = await api('/api/leaderboard?dev=' + encodeURIComponent(deviceId));
+    lbData = r.top || []; lbMe = r.me || null;
+    if (lbMe && lbMe.points > (Number(store.get('sc.best')) || 0)) store.set('sc.best', lbMe.points);
+    renderLb();
+  } catch (e) { $('lbList').innerHTML = `<div class="lb-empty">${t('lbErr')}</div>`; $('meCard').innerHTML = `<div class="msg">${t('lbErr')}</div>`; }
+}
+
+// ---- Wiring ----
+function saveName(v) { playerName = v.trim().slice(0, 16) || playerName || 'Player'; store.set('sc.name', playerName); }
+$('playBtn').onclick = startGame;
+$('lbBtn').onclick = openLb;
+$('lbClose').onclick = () => { $('lb').classList.remove('show'); lbData = null; };
+$('helpBtn').onclick = () => { $('nick').value = playerName; $('intro').classList.add('show'); };
+$('gotit').onclick = () => { saveName($('nick').value); store.set('sc.seen', '1'); $('intro').classList.remove('show'); };
+$('setBtn').onclick = () => {
+  $('swSound').setAttribute('aria-checked', String(!Sound.isMuted()));
+  $('swVib').setAttribute('aria-checked', String(vibOn));
+  $('nick2').value = playerName;
+  $('set').classList.add('show');
+};
+$('swSound').onclick = () => { const on = Sound.isMuted(); Sound.setMuted(!on); $('swSound').setAttribute('aria-checked', String(on)); if (on) { Sound.init(); Sound.beep(true); } };
+$('swVib').onclick = () => { vibOn = !vibOn; store.set('sc.vib', vibOn ? '1' : '0'); $('swVib').setAttribute('aria-checked', String(vibOn)); if (vibOn) { haptic(true); flushHaptic(); } };
+$$('.seg button').forEach(b => b.onclick = () => { lang = b.dataset.lang; store.set('sc.lang', lang); applyLang(); });
+const closeSettings = () => { if ($('nick2').value.trim()) saveName($('nick2').value); $('set').classList.remove('show'); };
+$('setDone').onclick = closeSettings;
 $('next').onclick = showReward;
+$('again').onclick = startGame;
+$('homeBtn').onclick = goHome;
 $('share').onclick = async () => {
-  const data = { title: 'Paw Tap', text: `I played Paw Tap — ${hits} hits, best combo x${bestCombo}! Can you beat me?`, url: location.href };
+  const data = { title: 'Shogi Combo Rush', text: t('shareText', { p: points, c: bestCombo }), url: location.origin + location.pathname };
   try {
     if (navigator.share) await navigator.share(data);
-    else { await navigator.clipboard.writeText(`${data.text} ${data.url}`); $('share').textContent = 'Link copied ✔'; }
+    else { await navigator.clipboard.writeText(`${data.text} ${data.url}`); $('share').textContent = t('copied'); }
   } catch (e) {}
 };
-// Tutorial
-document.querySelector('.pen').textContent = WRONG_PENALTY;
-document.querySelector('.ppc').textContent = POINTS_PER_COIN;
-document.querySelector('.goal').textContent = `${MAX_COINS} coin`;
-document.querySelector('.secs').textContent = ROUND_SECONDS;
-$('intro').classList.add('show');
-$('nick').value = playerName;
-$('gotit').onclick = () => {
-  playerName = $('nick').value.trim().slice(0, 16) || playerName || 'Player';
-  store.set('sc.name', playerName);
-  $('intro').classList.remove('show');
-};
-if (API_URL) {
-  $('lbBtn').style.display = 'block';
-  $('lbBtn').onclick = async () => {
-    const list = $('lbList'); list.innerHTML = '<div class="lb-empty">Loading…</div>'; $('lb').classList.add('show');
-    try {
-      const { top } = await api('/api/leaderboard');
-      // best run per player
-      const best = new Map();
-      const ptsOf = e => e.points != null ? e.points : Math.round(e.coins * MAX_POINTS);
-      for (const e of top) { e.pts = ptsOf(e); const b = best.get(e.name); if (!b || e.pts > b.pts || (e.pts === b.pts && e.secs < b.secs)) best.set(e.name, e); }
-      const rows = [...best.values()].sort((a, z) => z.pts - a.pts || a.secs - z.secs);
-      const tierOf = e => e.pts >= MAX_POINTS ? 'gold' : e.pts >= MAX_POINTS / 2 ? 'silver' : 'bronze';
-      const meta = { gold: ['🥇', 'Gold', `Reached ${MAX_COINS} coin`], silver: ['🥈', 'Silver', `${(MAX_COINS / 2).toFixed(2)}+ coins`], bronze: ['🥉', 'Bronze', 'Keep going!'] };
-      list.innerHTML = '';
-      if (!rows.length) { list.innerHTML = '<div class="lb-empty">No scores yet — be the first!</div>'; return; }
-      rows.forEach((e, i) => {
-        const tier = tierOf(e), me = e.name === playerName;
-        const row = document.createElement('div'); row.className = 'lb-row ' + tier + (me ? ' me' : '');
-        row.innerHTML = `<span class="lb-rank">${i < 3 ? ['🥇','🥈','🥉'][i] : i + 1}</span>
-          <span class="lb-name">${e.name.replace(/[<>&]/g, '')}${me ? ' <em>(you)</em>' : ''}<span class="lb-chip">${meta[tier][1]}</span></span>
-          <span class="lb-coins">${e.pts}<span class="u"> pts</span><small>⏱ ${Math.min(ROUND_SECONDS, e.secs).toFixed(1)}s</small></span>`;
-        list.appendChild(row);
-      });
-    } catch (e) { list.innerHTML = '<div class="lb-empty">Could not load leaderboard.</div>'; }
-  };
-  $('lbClose').onclick = () => $('lb').classList.remove('show');
-}
+$$('.mclose').forEach(b => b.onclick = () => {
+  const ov = b.closest('.overlay');
+  if (ov.id === 'ov' || ov.id === 'rw') goHome();
+  else if (ov.id === 'set') closeSettings();
+  else if (ov.id === 'intro') $('gotit').onclick();
+  else ov.classList.remove('show');
+});
 
-// Buttons (pointerdown = instant response, supports multi-touch for both hands)
+// Tap buttons (pointerdown = instant, multi-touch ok)
 for (const [id, side] of [['btnL', 'L'], ['btnR', 'R']]) {
   const b = $(id);
   b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('down'); press(side); });
@@ -677,14 +881,14 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'l') press('R');
 });
 
-// Tilt: tilt the phone toward the green side. Must return to level before the next tilt counts.
+// Tilt toward the green side; must return to level before the next tilt counts.
 let tiltArmed = true;
 function onTilt(e) {
-  const g = e.gamma; if (g == null) return;           // left/right tilt in degrees (portrait)
+  const g = e.gamma; if (g == null) return;
   if (tiltArmed && Math.abs(g) > TILT_DEG) { tiltArmed = false; press(g < 0 ? 'L' : 'R'); }
   else if (!tiltArmed && Math.abs(g) < TILT_RESET_DEG) tiltArmed = true;
 }
-// Auto-enable tilt. Android: on load. iOS: needs a user gesture, so we request on the first tap (tutorial / Start).
+// Auto-enable tilt. Android: on load. iOS: needs a user gesture, so request on Play / Play again / Got it.
 async function enableTilt() {
   if (sensorOn || !window.DeviceOrientationEvent) return;
   try {
@@ -696,16 +900,11 @@ async function enableTilt() {
   } catch (err) {}
 }
 if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function') enableTilt();
-for (const id of ['gotit', 'start']) $(id).addEventListener('pointerdown', enableTilt, { once: false });
-$('start').onclick = countdownStart;
-$('mute').textContent = Sound.isMuted() ? '🔇' : '🔊';
-$('mute').onclick = () => { Sound.init(); $('mute').textContent = Sound.toggleMute() ? '🔇' : '🔊'; };
-document.querySelectorAll('.mclose').forEach(b => b.onclick = () => {
-  const ov = b.closest('.overlay');
-  if (ov.id === 'lb') ov.classList.remove('show'); else reset();
-});
-$('again').onclick = reset;
+for (const id of ['gotit', 'playBtn', 'again']) $(id).addEventListener('pointerdown', enableTilt);
+
+applyLang();
 render();
+if (store.get('sc.seen') !== '1') $('helpBtn').onclick();
 </script>
 </body>
 </html>
