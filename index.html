@@ -719,14 +719,14 @@ async function api(path, body) {
 let sidP = null, resultP = null;
 
 function renderBest() {
-  const b = Number(store.get('sc.best')) || 0;
+  const b = Number(store.get('sc.best2')) || 0;
   $('bestLine').textContent = b > 0 ? t('bestHome', { p: b }) : '';
 }
 
 function endRound() {
   if (!running) return;
   running = false; clearInterval(timerId); finishedAt = Date.now();
-  const won = points > 0 && points > (Number(store.get('sc.best')) || 0);   // new personal best
+  const won = points > 0 && points > (Number(store.get('sc.best2')) || 0);   // new personal best
   Sound.stop(); Sound.end(points > 0);
   $('btnL').disabled = $('btnR').disabled = true;
   $('btnL').classList.remove('target', 'wrong'); $('btnR').classList.remove('target', 'wrong');
@@ -735,7 +735,7 @@ function endRound() {
   clearTimeout(moodTimer);
   $('coin').classList.remove('happy', 'raise-l', 'raise-r', 'sad', 'hot');
   $('coin').classList.add(won ? 'cheer' : points >= 50 ? 'happy' : 'sad');
-  if (points > (Number(store.get('sc.best')) || 0)) store.set('sc.best', points);
+  if (points > (Number(store.get('sc.best2')) || 0)) store.set('sc.best2', points);
   const total = hits + misses;
   $('ovTitle').textContent = won ? t('maxReached') : t('timesUp');
   $('ovPts').textContent = `${points} ${t('pts')}`;
@@ -774,7 +774,7 @@ function renderLb() {
   else {
     card.innerHTML = `<div class="mr">${me.rank ? '#' + me.rank : '—'}${me.rank ? '' : `<small>${t('notRanked')}</small>`}</div>
       <div class="msg lb-name" style="white-space:normal">${esc(me.name)}${me.rank ? '' : `<br><small>${t('best')}</small>`}</div>
-      <div class="lb-pts">${me.points}<span class="u"> ${t('pts')}</span><small>⏱ ${Math.min(ROUND_SECONDS, me.secs).toFixed(1)}s</small></div>`;
+      <div class="lb-pts">${me.points}<span class="u"> ${t('pts')}</span></div>`;
   }
   $$('#lb [data-prizes]').forEach(el => el.innerHTML = prizesHTML(me ? me.rank : null));
   if (!lbData.length) { list.innerHTML = `<div class="lb-empty">${t('empty')}</div>`; return; }
@@ -782,7 +782,7 @@ function renderLb() {
     const isMe = me && me.rank === i + 1;
     return `<div class="lb-row${isMe ? ' me' : ''}"><span class="lb-rank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
       <span class="lb-name">${esc(e.name)}${isMe ? ` <em>(${t('you')})</em>` : ''}</span>
-      <span class="lb-pts">${e.points}<span class="u"> ${t('pts')}</span><small>⏱ ${Math.min(ROUND_SECONDS, e.secs).toFixed(1)}s</small></span></div>`;
+      <span class="lb-pts">${e.points}<span class="u"> ${t('pts')}</span></span></div>`;
   }).join('');
   const meRow = list.querySelector('.me'); if (meRow && meRow.scrollIntoView) setTimeout(() => meRow.scrollIntoView({ block: 'nearest' }), 50);
 }
@@ -795,7 +795,7 @@ async function openLb() {
   try {
     const r = await api('/api/leaderboard?dev=' + encodeURIComponent(deviceId));
     lbData = r.top || []; lbMe = r.me || null;
-    if (lbMe && lbMe.points > (Number(store.get('sc.best')) || 0)) store.set('sc.best', lbMe.points);
+    if (lbMe && lbMe.points > (Number(store.get('sc.best2')) || 0)) store.set('sc.best2', lbMe.points);
     renderLb();
   } catch (e) { $('lbList').innerHTML = `<div class="lb-empty">${t('lbErr')}</div>`; $('meCard').innerHTML = `<div class="msg">${t('lbErr')}</div>`; }
 }
