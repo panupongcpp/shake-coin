@@ -105,62 +105,42 @@ async function finish(req, env) {
   if (!plausible) return json({ error: 'rejected', reason: 'implausible_result' }, 422);
   if (Date.now() > CAMPAIGN_END) return json({ points, ended: true });
 
-  // Play time: trust the client's own timer (excludes network latency) but never more than the server saw or the round length.
-  const clientSecs = Number(b.secs);
-  const secs = Math.round(Math.min(ROUND_SECONDS, clientSecs > 0 && clientSecs <= elapsed + 0.5 ? clientSecs : elapsed) * 10) / 10;
   const name = cleanName(b.name);
   const dev = sess.dev || cleanId(b.deviceId);
   const speed = Math.round((hits / Math.max(1, elapsed)) * 100) / 100;
 
-  // leaderboard: best run per player (device), top LB_SIZE only. Read-modify-write; fine for small events.
+  // Leaderboard (D1): one row per player holding their best score. The upsert is a single atomic
+  // statement, so simultaneous finishes can't overwrite each other (the old KV read-modify-write could).
   const key = dev || ('anon:' + name);
-  const entry = { k: key, name, points, secs, hits, bestCombo, t: Date.now() };
-  const lb = await loadLb(env);
-  const i = lb.findIndex(e => e.k === key);
-  if (i >= 0) { lb[i].name = name; if (better(entry, lb[i])) lb[i] = entry; } else lb.push(entry);
-  lb.sort(cmp);
-  const top = lb.slice(0, LB_SIZE);
-  await env.KV.put('lb', JSON.stringify(top));
-  if (dev) {
-    const prev = JSON.parse((await env.KV.get('b:' + dev)) || 'null');
-    await env.KV.put('b:' + dev, JSON.stringify(prev && !better(entry, prev) ? { ...prev, name } : entry));
-  }
-  const rank = top.findIndex(e => e.k === key) + 1;
+  await env.DB.prepare(
+    `INSERT INTO scores (k, name, points, hits, best_combo, t) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+     ON CONFLICT(k) DO UPDATE SET
+       name       = excluded.name,
+       hits       = CASE WHEN excluded.points > scores.points THEN excluded.hits       ELSE scores.hits END,
+       best_combo = CASE WHEN excluded.points > scores.points THEN excluded.best_combo ELSE scores.best_combo END,
+       t          = CASE WHEN excluded.points > scores.points THEN excluded.t          ELSE scores.t END,
+       points     = MAX(scores.points, excluded.points)`
+  ).bind(key, name, points, hits, bestCombo, Date.now()).run();
+  const me = await myRank(env, key);
 
-  const mine = top.find(e => e.k === key);
-  return json({ points, rank: rank || null, best: mine ? mine.points : points, speed });
-}
-
-// Loads the leaderboard; old entries (before best-per-player) are keyed by name and de-duplicated.
-async function loadLb(env) {
-  const out = [];
-  for (const e of JSON.parse((await env.KV.get('lb')) || '[]')) {
-    e.k = e.k || 'legacy:' + e.name;
-    const j = out.findIndex(o => o.k === e.k);
-    if (j < 0) out.push(e); else if (better(e, out[j])) out[j] = e;
-  }
-  return out.sort(cmp);
+  return json({ points, rank: me && me.rank, best: me ? me.points : points, speed });
 }
 
 // Ranking: higher points first; on a tie, whoever reached that score first (earlier t) ranks higher.
-// A new run replaces the stored best only if it scores strictly more.
-const better = (a, b) => a.points > b.points;
-const cmp = (a, z) => z.points - a.points || (a.t || 0) - (z.t || 0);
-const pub = e => ({ name: e.name, points: e.points, secs: e.secs });
+// Returns {rank (null when outside the Top LB_SIZE), name, points} or null if the player never played.
+async function myRank(env, key) {
+  const row = await env.DB.prepare('SELECT name, points, t FROM scores WHERE k = ?1').bind(key).first();
+  if (!row) return null;
+  const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM scores WHERE points > ?1 OR (points = ?1 AND t < ?2)')
+    .bind(row.points, row.t).first();
+  return { rank: n + 1 <= LB_SIZE ? n + 1 : null, name: row.name, points: row.points };
+}
 
 async function leaderboard(url, env) {
-  const lb = await loadLb(env);
+  const { results } = await env.DB.prepare('SELECT name, points FROM scores ORDER BY points DESC, t ASC LIMIT ?1').bind(LB_SIZE).all();
   const dev = cleanId(url.searchParams.get('dev'));
-  let me = null;
-  if (dev) {
-    const i = lb.findIndex(e => e.k === dev);
-    if (i >= 0) me = { rank: i + 1, ...pub(lb[i]) };
-    else {
-      const b = JSON.parse((await env.KV.get('b:' + dev)) || 'null');
-      if (b) me = { rank: null, ...pub(b) };
-    }
-  }
-  return json({ top: lb.slice(0, LB_SIZE).map(pub), me, size: LB_SIZE });
+  const me = dev ? await myRank(env, dev) : null;
+  return json({ top: results, me, size: LB_SIZE });
 }
 async function checkCode(code, env) {
   const m = /^SC-([A-Z2-9]{8})-([A-Z2-9]{6})$/.exec(String(code || '').trim().toUpperCase());

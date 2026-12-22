@@ -8,4 +8,10 @@ ALLOWED_ORIGIN = "https://panupongcpp.github.io"
 # After `npx wrangler kv namespace create KV`, paste the returned id below.
 [[kv_namespaces]]
 binding = "KV"
-id = "REPLACE_WITH_KV_ID"
+id = "910f33997bab497a89a95e59bcf47cb2"
+
+
+[[d1_databases]]
+binding = "DB"
+database_name = "shake-coin-db"
+database_id = "bf81c251-f91c-4042-8d75-7caacfa3ab5d"
