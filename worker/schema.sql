@@ -8,3 +8,11 @@ CREATE TABLE IF NOT EXISTS scores (
   t          INTEGER NOT NULL    -- ms epoch when the best score was reached
 );
 CREATE INDEX IF NOT EXISTS idx_scores_rank ON scores (points DESC, t ASC);
+
+-- Round sessions: created by /api/start, consumed (deleted) once by /api/finish.
+CREATE TABLE IF NOT EXISTS sessions (
+  sid TEXT PRIMARY KEY,
+  dev TEXT NOT NULL DEFAULT '',
+  t   INTEGER NOT NULL           -- ms epoch when the round started
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_t ON sessions (t);

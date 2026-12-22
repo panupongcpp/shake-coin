@@ -1,4 +1,4 @@
-// Shogi Combo Rush backend — Cloudflare Worker + KV
+// Shogi Combo Rush backend — Cloudflare Worker + D1 (scores, sessions) + KV (legacy reward codes)
 // Endpoints:
 //   POST /api/start        {deviceId}                       -> {sid}
 //   POST /api/finish       {sid, name, hits, misses, bestCombo, deviceId} -> {points, rank, best, speed} (or {ended:true} after the campaign)
@@ -79,20 +79,22 @@ const cleanId = s => String(s || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
 const cleanName = s => String(s || 'Player').replace(/[<>&"'`]/g, '').trim().slice(0, 16) || 'Player';
 const num = (x, max) => Math.max(0, Math.min(max, Math.floor(Number(x) || 0)));
 
+// Round sessions live in D1 (KV's free tier allows only 1,000 writes/day; each round needs a write + delete).
 async function start(req, env) {
   const body = await req.json().catch(() => ({}));
-  const sid = randomId(12);
-  await env.KV.put('s:' + sid, JSON.stringify({ t: Date.now(), dev: cleanId(body.deviceId) }), { expirationTtl: 600 });
+  const sid = randomId(12), now = Date.now();
+  await env.DB.prepare('INSERT INTO sessions (sid, dev, t) VALUES (?1, ?2, ?3)').bind(sid, cleanId(body.deviceId), now).run();
+  // Housekeeping: now and then, drop sessions older than 10 minutes (never finished).
+  if (Math.random() < 0.05) await env.DB.prepare('DELETE FROM sessions WHERE t < ?1').bind(now - 600000).run();
   return json({ sid });
 }
 
 async function finish(req, env) {
   const b = await req.json().catch(() => ({}));
   const sid = cleanId(b.sid);
-  const raw = await env.KV.get('s:' + sid);
-  if (!raw) return json({ error: 'invalid_or_used_session' }, 400);
-  await env.KV.delete('s:' + sid); // single use
-  const sess = JSON.parse(raw);
+  // Atomic single use: the row is deleted and returned in one statement, so a sid can't be finished twice.
+  const sess = sid ? await env.DB.prepare('DELETE FROM sessions WHERE sid = ?1 RETURNING dev, t').bind(sid).first() : null;
+  if (!sess) return json({ error: 'invalid_or_used_session' }, 400);
 
   const elapsed = (Date.now() - sess.t) / 1000;
   const hits = num(b.hits, 1000), misses = num(b.misses, 1000), bestCombo = num(b.bestCombo, hits);
