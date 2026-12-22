@@ -1,10 +1,8 @@
-// Shogi Combo Rush backend — Cloudflare Worker + D1 (scores, sessions) + KV (legacy reward codes)
+// Shogi Combo Rush backend — Cloudflare Worker + D1 (scores, sessions)
 // Endpoints:
 //   POST /api/start        {deviceId}                       -> {sid}
 //   POST /api/finish       {sid, name, hits, misses, bestCombo, deviceId} -> {points, rank, best, speed} (or {ended:true} after the campaign)
-//   GET  /api/leaderboard                                    -> {top: [...]}
-//   GET  /api/verify?code=SC-XXXX-YYYY                       -> {valid, redeemed, coins, name}
-//   POST /api/redeem       {code}  header: x-admin-key       -> {ok}
+//   GET  /api/leaderboard?dev=<deviceId>                     -> {top: [{name, points}], me: {rank, name, points} | null}
 //
 // Keep these in sync with the values in index.html.
 const MAX_POINTS = 100000;      // no score cap; the real ceiling is maxPointsFor(hits)
@@ -35,8 +33,6 @@ export default {
       if (url.pathname === '/api/start' && req.method === 'POST') res = await start(req, env);
       else if (url.pathname === '/api/finish' && req.method === 'POST') res = await finish(req, env);
       else if (url.pathname === '/api/leaderboard' && req.method === 'GET') res = await leaderboard(url, env);
-      else if (url.pathname === '/api/verify' && req.method === 'GET') res = await verify(url, env);
-      else if (url.pathname === '/api/redeem' && req.method === 'POST') res = await redeem(req, env);
       else res = json({ error: 'not_found' }, 404);
       for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
       return res;
@@ -55,7 +51,7 @@ function corsHeaders(req, env) {
   return {
     'Access-Control-Allow-Origin': ok ? (allowed === '*' ? '*' : origin) : allowed,
     'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-    'Access-Control-Allow-Headers': 'content-type,x-admin-key',
+    'Access-Control-Allow-Headers': 'content-type',
     'Vary': 'Origin',
   };
 }
@@ -68,15 +64,13 @@ function randomId(n) {
   return [...bytes].map(b => ALPHABET[b % ALPHABET.length]).join('');
 }
 
-async function hmac(secret, msg) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg)));
-  return [...sig].map(b => ALPHABET[b % ALPHABET.length]).join('');
-}
-
 const cleanId = s => String(s || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
-const cleanName = s => String(s || 'Player').replace(/[<>&"'`]/g, '').trim().slice(0, 16) || 'Player';
+// Nickname: max 16 visible characters. Cut by grapheme (what the eye sees as one character), so an
+// emoji like 👍🏽 or 👨‍👩‍👧 or a Thai letter with its vowel/tone marks is never split in half.
+const NAME_MAX = 16;
+const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'grapheme' }) : null;
+const graphemes = s => segmenter ? [...segmenter.segment(s)].map(g => g.segment) : Array.from(s);
+const cleanName = s => graphemes(String(s || '').replace(/[<>&"'`\u0000-\u001f]/g, '').trim()).slice(0, NAME_MAX).join('').trim() || 'Player';
 const num = (x, max) => Math.max(0, Math.min(max, Math.floor(Number(x) || 0)));
 
 // Round sessions live in D1 (KV's free tier allows only 1,000 writes/day; each round needs a write + delete).
@@ -143,29 +137,4 @@ async function leaderboard(url, env) {
   const dev = cleanId(url.searchParams.get('dev'));
   const me = dev ? await myRank(env, dev) : null;
   return json({ top: results, me, size: LB_SIZE });
-}
-async function checkCode(code, env) {
-  const m = /^SC-([A-Z2-9]{8})-([A-Z2-9]{6})$/.exec(String(code || '').trim().toUpperCase());
-  if (!m) return null;
-  const [, id, sig] = m;
-  if ((await hmac(env.SECRET, id)).slice(0, 6) !== sig) return null;
-  const rec = JSON.parse((await env.KV.get('r:' + id)) || 'null');
-  return rec ? { id, rec } : null;
-}
-
-async function verify(url, env) {
-  const r = await checkCode(url.searchParams.get('code'), env);
-  if (!r) return json({ valid: false });
-  return json({ valid: true, redeemed: r.rec.redeemed, coins: r.rec.coins, name: r.rec.name });
-}
-
-async function redeem(req, env) {
-  if (!env.ADMIN_KEY || req.headers.get('x-admin-key') !== env.ADMIN_KEY) return json({ error: 'forbidden' }, 403);
-  const b = await req.json().catch(() => ({}));
-  const r = await checkCode(b.code, env);
-  if (!r) return json({ ok: false, error: 'invalid_code' }, 404);
-  if (r.rec.redeemed) return json({ ok: false, error: 'already_redeemed' }, 409);
-  r.rec.redeemed = true; r.rec.redeemedAt = Date.now();
-  await env.KV.put('r:' + r.id, JSON.stringify(r.rec));
-  return json({ ok: true, coins: r.rec.coins, name: r.rec.name });
 }

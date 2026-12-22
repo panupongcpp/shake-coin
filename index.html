@@ -352,7 +352,7 @@
     <h3 data-i18n="prizes"></h3>
     <div class="ptable" data-prizes></div>
     <div class="period" data-period></div>
-    <input id="nick" class="txt" maxlength="16" autocomplete="off" data-i18n-ph="nickPh" style="margin-bottom:12px">
+    <input id="nick" class="txt" maxlength="64" autocomplete="off" data-i18n-ph="nickPh" style="margin-bottom:12px">
     <button id="gotit" class="btn" data-i18n="gotit"></button>
   </div>
 </div>
@@ -365,7 +365,7 @@
     <div class="srow"><span class="sic">🔊</span><div class="stx"><b data-i18n="sound"></b></div><button class="sw" id="swSound" role="switch" aria-checked="true"><i></i></button></div>
     <div class="srow"><span class="sic">📳</span><div class="stx"><b data-i18n="vibration"></b><small data-i18n="vibSub"></small></div><button class="sw" id="swVib" role="switch" aria-checked="true"><i></i></button></div>
     <div class="srow"><span class="sic">🌐</span><div class="stx"><b data-i18n="language"></b></div><div class="seg"><button data-lang="th">ไทย</button><button data-lang="en">EN</button></div></div>
-    <div class="srow col"><b data-i18n="nickname"></b><input id="nick2" class="txt" maxlength="16" autocomplete="off" data-i18n-ph="nickPh"></div>
+    <div class="srow col"><b data-i18n="nickname"></b><input id="nick2" class="txt" maxlength="64" autocomplete="off" data-i18n-ph="nickPh"></div>
     <button id="setDone" class="btn" data-i18n="done"></button>
   </div>
 </div>
@@ -801,7 +801,13 @@ async function openLb() {
 }
 
 // ---- Wiring ----
-function saveName(v) { playerName = v.trim().slice(0, 16) || playerName || 'Player'; store.set('sc.name', playerName); }
+// Nickname: max 16 visible characters, counted by grapheme so emoji / Thai marks are never split (server does the same).
+const NAME_MAX = 16;
+const segmenter = window.Intl && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'grapheme' }) : null;
+const graphemes = s => segmenter ? [...segmenter.segment(s)].map(g => g.segment) : Array.from(s);
+const cutName = s => graphemes(s).slice(0, NAME_MAX).join('');
+for (const id of ['nick', 'nick2']) $(id).addEventListener('input', e => { const v = cutName(e.target.value); if (v !== e.target.value) e.target.value = v; });
+function saveName(v) { playerName = cutName(v.trim()).trim() || playerName || 'Player'; store.set('sc.name', playerName); }
 $('playBtn').onclick = startGame;
 $('lbBtn').onclick = openLb;
 $('lbClose').onclick = () => { $('lb').classList.remove('show'); lbData = null; };
