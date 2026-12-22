@@ -213,6 +213,10 @@
   .period { font-size:12px; color:#7a5a30; margin:6px 0 12px; font-weight:600; }
   .myres { margin:6px 0 4px; padding:10px; border:3px solid var(--brown); border-radius:14px; background:linear-gradient(180deg,#ffd27a,#ffb347); font-weight:600; font-size:14px; }
   .myres b { font-family:var(--display); font-weight:400; font-size:22px; }
+  .myres .retry { margin-top:8px; border:3px solid var(--brown); border-radius:12px; background:#fff; color:var(--brown); font-family:inherit;
+    font-weight:800; font-size:15px; padding:6px 16px; cursor:pointer; box-shadow:0 3px 0 var(--brown); }
+  .myres .retry:active { transform:translateY(2px); box-shadow:0 1px 0 var(--brown); }
+  b.warn { color:#fff3a0; }
 
   /* summary */
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0 12px; }
@@ -446,6 +450,11 @@ const I18N = {
     resRank: 'Your rank now: <b>#{n}</b>', resPrize: 'If the campaign ended now, you would win <b>{c} Shopee Coins</b> 🎁',
     resNotTop: 'Not in the Top 100 yet — keep playing to win a prize!', resNotBest: 'Your best score still counts: {p} pts',
     resOffline: "Couldn't save your score. Please check your connection.", resEnded: 'The campaign has ended — new scores are not recorded.', resSaving: 'Saving your score…',
+    errNetwork: "Couldn't save your score — please check your internet connection.", retry: '↻ Try again',
+    errRejected: "This round wasn't recorded because the play data looked unusual.",
+    errNoSession: "Couldn't connect when the round started, so this round wasn't recorded.",
+    errExpired: 'This round has expired. Please play again.', endedLeft: '📴 Round ended — you left the game',
+    noSaveWarn: '⚠ Offline — this round will not be recorded',
     nickPh: 'Your nickname', gotit: "Got it — let's go!", sound: 'Sound', vibration: 'Vibration', vibSub: 'Vibrate & shake when you tap',
     language: 'Language', nickname: 'Nickname', done: 'Done', close: 'Close',
     yourRank: 'Your rank', notRanked: 'Not in Top 100 yet', noPlay: "You haven't played yet — tap PLAY!", best: 'Best', top100: 'Top 100',
@@ -467,6 +476,11 @@ const I18N = {
     resRank: 'อันดับของคุณตอนนี้: <b>#{n}</b>', resPrize: 'ถ้าจบแคมเปญตอนนี้ คุณจะได้รับ <b>{c} Shopee Coins</b> 🎁',
     resNotTop: 'ยังไม่ติด Top 100 — เล่นต่อเพื่อลุ้นรางวัล!', resNotBest: 'ระบบใช้คะแนนดีที่สุดของคุณ: {p} แต้ม',
     resOffline: 'บันทึกคะแนนไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต', resEnded: 'แคมเปญจบแล้ว — ไม่บันทึกคะแนนใหม่', resSaving: 'กำลังบันทึกคะแนน…',
+    errNetwork: 'บันทึกคะแนนไม่สำเร็จ — กรุณาตรวจสอบอินเทอร์เน็ต', retry: '↻ ลองส่งใหม่',
+    errRejected: 'รอบนี้ไม่ถูกบันทึก เพราะข้อมูลการเล่นผิดปกติ',
+    errNoSession: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ตอนเริ่มรอบ คะแนนรอบนี้จึงไม่ถูกบันทึก',
+    errExpired: 'รอบนี้หมดอายุแล้ว กรุณาเล่นใหม่', endedLeft: '📴 รอบจบเพราะออกจากเกม',
+    noSaveWarn: '⚠ ออฟไลน์ — คะแนนรอบนี้จะไม่ถูกบันทึก',
     nickPh: 'ชื่อเล่นของคุณ', gotit: 'เข้าใจแล้ว เริ่มเลย!', sound: 'เสียง', vibration: 'การสั่น', vibSub: 'สั่นและเขย่าจอเมื่อกดปุ่ม',
     language: 'ภาษา', nickname: 'ชื่อเล่น', done: 'เสร็จสิ้น', close: 'ปิด',
     yourRank: 'อันดับของคุณ', notRanked: 'ยังไม่ติด Top 100', noPlay: 'ยังไม่เคยเล่น — กดเล่นเลย!', best: 'ดีที่สุด', top100: 'Top 100',
@@ -685,34 +699,51 @@ function startGame() {
 }
 
 function startRound() {
-  timeLeft = ROUND_SECONDS; running = true;
+  timeLeft = ROUND_SECONDS; running = true; leftApp = false;
   combo = bestCombo = hits = misses = points = 0; startedAt = Date.now();
   sidP = API_URL ? api('/api/start', { deviceId }).then(r => r.sid).catch(() => null) : null;
+  // Couldn't open a round on the server (offline): warn now instead of after the round.
+  Promise.resolve(sidP).then(sid => { if (!sid && running) $('hint').innerHTML = `<b class="warn">${t('noSaveWarn')}</b>`; });
   $('btnL').disabled = $('btnR').disabled = false;
   $('hint').innerHTML = t('hintPlay');
   setTarget();
   Sound.start(); Sound.setTimeLeft(ROUND_SECONDS);
   cue(t('go'));
   render();
+  // Time left comes from the real clock (not by counting ticks), so a slow or throttled phone can't stretch the round.
   timerId = setInterval(() => {
-    timeLeft--; render(); Sound.setTimeLeft(timeLeft); if (timeLeft > 0 && timeLeft <= 5) Sound.tick();
+    const left = Math.max(0, ROUND_SECONDS - Math.floor((Date.now() - startedAt) / 1000));
+    if (left === timeLeft) return;
+    timeLeft = left; render(); Sound.setTimeLeft(timeLeft); if (timeLeft > 0 && timeLeft <= 5) Sound.tick();
     if (timeLeft === 5) { $('warn').classList.add('show'); setTimeout(() => $('warn').classList.remove('show'), 2500); }
     if (timeLeft <= 0) endRound();
-  }, 1000);
+  }, 200);
 }
+
+// Leaving the app (switching apps, phone call, locking the screen) ends the round right away and
+// submits the score so far. Pausing would let players rest mid-round, and a long pause used to make
+// the server reject the round as too long.
+let leftApp = false;
+function onLeave() {
+  if (counting) { goHome(); return; }
+  if (running) { leftApp = true; endRound(); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) onLeave(); });
+window.addEventListener('pagehide', onLeave);
 
 // ---- Backend: leaderboard + server-verified reward codes ----
 let deviceId = store.get('sc.dev') || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
 store.set('sc.dev', deviceId);
 let playerName = store.get('sc.name') || '';
-async function api(path, body) {
+async function api(path, body, keepalive) {
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
   try {
+    // keepalive: the request still completes if the page is being hidden/closed (used for the final score).
     const r = await fetch(API_URL + path, body
-      ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal }
+      ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal, keepalive: !!keepalive }
       : { signal: ctl.signal });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(j.error || 'http_' + r.status), { data: j });
+    if (!r.ok) throw Object.assign(new Error(j.error || 'http_' + r.status), { data: j, status: r.status });
     return j;
   } finally { clearTimeout(tm); }
 }
@@ -737,24 +768,44 @@ function endRound() {
   $('coin').classList.add(won ? 'cheer' : points >= 50 ? 'happy' : 'sad');
   if (points > (Number(store.get('sc.best2')) || 0)) store.set('sc.best2', points);
   const total = hits + misses;
-  $('ovTitle').textContent = won ? t('maxReached') : t('timesUp');
+  $('ovTitle').textContent = leftApp ? t('endedLeft') : won ? t('maxReached') : t('timesUp');
   $('ovPts').textContent = `${points} ${t('pts')}`;
   $('sHits').textContent = hits;
   $('sMiss').textContent = misses;
   $('sCombo').textContent = bestCombo;
   $('sAcc').textContent = (total ? Math.round(hits / total * 100) : 0) + '%';
   $('share').textContent = t('share');
-  const res = $('myRes'); res.textContent = t('resSaving');
   $('ov').classList.add('show');
-  resultP = Promise.resolve(sidP).then(sid => sid
-    ? api('/api/finish', { sid, name: playerName || 'Player', hits, misses, points, bestCombo, deviceId, secs: Math.min(ROUND_SECONDS, (finishedAt - startedAt) / 1000) })
-    : Promise.reject(new Error('no_session')));
-  resultP.then(r => {
+  const payload = { name: playerName || 'Player', hits, misses, points, bestCombo, deviceId, secs: Math.min(ROUND_SECONDS, (finishedAt - startedAt) / 1000) };
+  submitScore(Promise.resolve(sidP), payload, false);
+}
+
+// Sends the round to the server and shows the outcome, with a message that matches the real cause.
+function submitScore(sidPromise, payload, isRetry) {
+  const res = $('myRes'); res.textContent = t('resSaving');
+  const showRank = r => {
     if (r.ended) { res.textContent = t('resEnded'); return; }
     let html = r.rank ? t('resRank', { n: r.rank }) : t('resNotTop');
-    if (r.best != null && r.best > points) html += `<br><small>${t('resNotBest', { p: r.best })}</small>`;
+    if (r.best != null && r.best > payload.points) html += `<br><small>${t('resNotBest', { p: r.best })}</small>`;
     res.innerHTML = html;
-  }).catch(() => { res.textContent = t('resOffline'); });
+  };
+  sidPromise.then(sid => {
+    if (!sid) throw new Error('no_session');
+    return api('/api/finish', { sid, ...payload }, true);
+  }).then(showRank).catch(async e => {
+    if (e.message === 'no_session') { res.textContent = t('errNoSession'); return; }
+    if (e.status === 422) { res.textContent = t('errRejected'); return; }
+    if (e.status === 400) {
+      // On a retry this usually means the first attempt did reach the server: show the saved rank.
+      if (isRetry) {
+        try { const lb = await api('/api/leaderboard?dev=' + encodeURIComponent(deviceId)); if (lb.me) { showRank({ rank: lb.me.rank, best: lb.me.points }); return; } } catch (_) {}
+      }
+      res.textContent = t('errExpired'); return;
+    }
+    // Network error, timeout or server error: offer a retry with the same round.
+    res.innerHTML = `${t('errNetwork')}<br><button class="retry" type="button">${t('retry')}</button>`;
+    res.querySelector('.retry').onclick = () => submitScore(sidPromise, payload, true);
+  });
 }
 
 function goHome() {

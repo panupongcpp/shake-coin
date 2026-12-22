@@ -118,23 +118,38 @@ async function finish(req, env) {
        points     = MAX(scores.points, excluded.points)`
   ).bind(key, name, points, hits, bestCombo, Date.now()).run();
   const me = await myRank(env, key);
+  if (me && me.rank) await caches.default.delete(TOP_CACHE_KEY);   // list changed: refresh it (in this location)
 
   return json({ points, rank: me && me.rank, best: me ? me.points : points, speed });
 }
 
 // Ranking: higher points first; on a tie, whoever reached that score first (earlier t) ranks higher.
 // Returns {rank (null when outside the Top LB_SIZE), name, points} or null if the player never played.
+// Counting stops at LB_SIZE rows, so this reads at most ~100 rows however many players there are.
 async function myRank(env, key) {
   const row = await env.DB.prepare('SELECT name, points, t FROM scores WHERE k = ?1').bind(key).first();
   if (!row) return null;
-  const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM scores WHERE points > ?1 OR (points = ?1 AND t < ?2)')
-    .bind(row.points, row.t).first();
-  return { rank: n + 1 <= LB_SIZE ? n + 1 : null, name: row.name, points: row.points };
+  const { n } = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM (SELECT 1 FROM scores WHERE points >= ?1 AND (points > ?1 OR t < ?2)
+     ORDER BY points DESC, t ASC LIMIT ?3)`).bind(row.points, row.t, LB_SIZE).first();
+  return { rank: n < LB_SIZE ? n + 1 : null, name: row.name, points: row.points };
+}
+
+// Top 100 is cached at the edge for TOP_CACHE_SECS. A finish that lands in the Top 100 clears it, so
+// the player sees themselves right away; elsewhere a new score can take up to that long to appear.
+const TOP_CACHE_SECS = 15;
+const TOP_CACHE_KEY = 'https://cache.internal/top100';
+async function topList(env) {
+  const cache = caches.default;
+  const hit = await cache.match(TOP_CACHE_KEY);
+  if (hit) return hit.json();
+  const { results } = await env.DB.prepare('SELECT name, points FROM scores ORDER BY points DESC, t ASC LIMIT ?1').bind(LB_SIZE).all();
+  await cache.put(TOP_CACHE_KEY, new Response(JSON.stringify(results), { headers: { 'content-type': 'application/json', 'cache-control': `max-age=${TOP_CACHE_SECS}` } }));
+  return results;
 }
 
 async function leaderboard(url, env) {
-  const { results } = await env.DB.prepare('SELECT name, points FROM scores ORDER BY points DESC, t ASC LIMIT ?1').bind(LB_SIZE).all();
   const dev = cleanId(url.searchParams.get('dev'));
-  const me = dev ? await myRank(env, dev) : null;
-  return json({ top: results, me, size: LB_SIZE });
+  const [top, me] = await Promise.all([topList(env), dev ? myRank(env, dev) : null]);
+  return json({ top, me, size: LB_SIZE });
 }
