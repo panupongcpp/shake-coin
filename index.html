@@ -277,7 +277,6 @@
     <div class="stat"><div class="label" data-i18n="timeLeft"></div><div class="value" id="timer">25</div></div>
   </div>
   <div class="bar game-only"><div id="fill"></div></div>
-  <div id="progress" class="game-only"></div>
 
   <div class="stage" id="stage">
     <div id="combo"></div>
@@ -411,7 +410,6 @@
 
 <script>
 // ---- Config (keep in sync with worker/src/index.js) ----
-const MAX_POINTS     = 200;     // round ends at 200 pts
 const WRONG_PENALTY  = 2;       // points lost on a wrong tap (combo also resets)
 const MULT_STEPS     = [[30, 4, 'PERFECT', 'l3'], [20, 3, 'GREAT', 'l2'], [10, 2, 'GOOD', ''], [0, 1, 'NICE', '']]; // [combo >=, multiplier, label, css]
 // Prizes go by final leaderboard rank when the campaign ends (no coins per round).
@@ -442,9 +440,9 @@ const I18N = {
     how1: 'Tap — <b>or tilt your phone</b> — toward the <b class="g">GREEN</b> button.',
     how2: 'Correct = <b>+1 pt</b>. Combo <b>10 / 20 / 30</b> → <b>x2 / x3 / x4</b> per tap.',
     how3: 'Wrong = <b>-{pen} pts</b> and the combo resets.',
-    how4: '<b>{secs} seconds</b> per round · ends early at <b>{max} pts</b>.',
+    how4: '<b>{secs} seconds</b> per round · <b>no score limit</b> — tap as much as you can!',
     prizes: 'Leaderboard prizes', rankCol: 'Rank', prizeCol: 'Prize', qtyCol: 'Winners', rankN: 'Rank {a}', rankR: 'Rank {a} - {b}',
-    coinsN: '{n} Shopee Coins', qtyN: '{n}', period: 'Campaign period {s} - {e}. Ranked by best score (faster time wins ties).',
+    coinsN: '{n} Shopee Coins', qtyN: '{n}', period: 'Campaign period {s} - {e}. Ranked by best score (on a tie, whoever scored it first ranks higher).',
     resRank: 'Your rank now: <b>#{n}</b>', resPrize: 'If the campaign ended now, you would win <b>{c} Shopee Coins</b> 🎁',
     resNotTop: 'Not in the Top 100 yet — keep playing to win a prize!', resNotBest: 'Your best score still counts: {p} pts',
     resOffline: "Couldn't save your score. Please check your connection.", resEnded: 'The campaign has ended — new scores are not recorded.', resSaving: 'Saving your score…',
@@ -452,7 +450,7 @@ const I18N = {
     language: 'Language', nickname: 'Nickname', done: 'Done', close: 'Close',
     yourRank: 'Your rank', notRanked: 'Not in Top 100 yet', noPlay: "You haven't played yet — tap PLAY!", best: 'Best', top100: 'Top 100',
     you: 'you', loading: 'Loading…', empty: 'No scores yet — be the first!', lbErr: 'Could not load leaderboard.',
-    maxReached: '🎉 Max score!', timesUp: "⏱ Time's up!", hits: 'correct hits', wrongHits: 'wrong hits', bestCombo: 'best combo', accuracy: 'accuracy',
+    maxReached: '🎉 New personal best!', timesUp: "⏱ Time's up!", hits: 'correct hits', wrongHits: 'wrong hits', bestCombo: 'best combo', accuracy: 'accuracy',
     next: 'Next', playAgain: '▶ Play again', home: '🏠 Home', share: '📤 Share', copied: 'Copied ✔',
     shareText: 'I scored {p} pts in Shogi Combo Rush (best combo x{c})! Can you beat me?', comboSmall: '{n} combo', pts: 'pts', bestHome: '⭐ Your best: {p} pts',
   },
@@ -463,9 +461,9 @@ const I18N = {
     how1: 'แตะ <b>หรือเอียงมือถือ</b> ไปทางปุ่ม<b class="g">สีเขียว</b>',
     how2: 'ถูก = <b>+1 แต้ม</b> · คอมโบ <b>10 / 20 / 30</b> ได้ <b>x2 / x3 / x4</b> ต่อครั้ง',
     how3: 'ผิด = <b>-{pen} แต้ม</b> และคอมโบเริ่มใหม่',
-    how4: 'รอบละ <b>{secs} วินาที</b> · ครบ <b>{max} แต้ม</b> จบทันที',
+    how4: 'รอบละ <b>{secs} วินาที</b> · <b>ไม่จำกัดแต้ม</b> กดได้เท่าไหร่ได้เท่านั้น!',
     prizes: 'รางวัลตามอันดับ', rankCol: 'อันดับ', prizeCol: 'รางวัล', qtyCol: 'จำนวน', rankN: 'อันดับ {a}', rankR: 'อันดับ {a} - {b}',
-    coinsN: '{n} Shopee Coins', qtyN: '{n} รางวัล', period: 'ระยะเวลาแคมเปญ {s} - {e} จัดอันดับจากคะแนนสูงสุด (แต้มเท่ากัน ใครใช้เวลาน้อยกว่าชนะ)',
+    coinsN: '{n} Shopee Coins', qtyN: '{n} รางวัล', period: 'ระยะเวลาแคมเปญ {s} - {e} จัดอันดับจากคะแนนสูงสุด (แต้มเท่ากัน ใครทำได้ก่อนได้อันดับดีกว่า)',
     resRank: 'อันดับของคุณตอนนี้: <b>#{n}</b>', resPrize: 'ถ้าจบแคมเปญตอนนี้ คุณจะได้รับ <b>{c} Shopee Coins</b> 🎁',
     resNotTop: 'ยังไม่ติด Top 100 — เล่นต่อเพื่อลุ้นรางวัล!', resNotBest: 'ระบบใช้คะแนนดีที่สุดของคุณ: {p} แต้ม',
     resOffline: 'บันทึกคะแนนไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต', resEnded: 'แคมเปญจบแล้ว — ไม่บันทึกคะแนนใหม่', resSaving: 'กำลังบันทึกคะแนน…',
@@ -473,13 +471,13 @@ const I18N = {
     language: 'ภาษา', nickname: 'ชื่อเล่น', done: 'เสร็จสิ้น', close: 'ปิด',
     yourRank: 'อันดับของคุณ', notRanked: 'ยังไม่ติด Top 100', noPlay: 'ยังไม่เคยเล่น — กดเล่นเลย!', best: 'ดีที่สุด', top100: 'Top 100',
     you: 'คุณ', loading: 'กำลังโหลด…', empty: 'ยังไม่มีคะแนน — มาเป็นคนแรก!', lbErr: 'โหลดอันดับไม่สำเร็จ',
-    maxReached: '🎉 คะแนนเต็ม!', timesUp: '⏱ หมดเวลา!', hits: 'กดถูก', wrongHits: 'กดผิด', bestCombo: 'คอมโบสูงสุด', accuracy: 'ความแม่นยำ',
+    maxReached: '🎉 ทำสถิติใหม่!', timesUp: '⏱ หมดเวลา!', hits: 'กดถูก', wrongHits: 'กดผิด', bestCombo: 'คอมโบสูงสุด', accuracy: 'ความแม่นยำ',
     next: 'ถัดไป', playAgain: '▶ เล่นอีกครั้ง', home: '🏠 หน้าหลัก', share: '📤 แชร์', copied: 'คัดลอกแล้ว ✔',
     shareText: 'ฉันทำได้ {p} แต้มใน Shogi Combo Rush (คอมโบสูงสุด x{c})! มาแข่งกัน!', comboSmall: 'คอมโบ {n}', pts: 'แต้ม', bestHome: '⭐ สถิติของคุณ: {p} แต้ม',
   },
 };
 let lang = store.get('sc.lang') || ((navigator.language || '').toLowerCase().startsWith('th') ? 'th' : 'en');
-const VARS = { pen: WRONG_PENALTY, secs: ROUND_SECONDS, max: MAX_POINTS };
+const VARS = { pen: WRONG_PENALTY, secs: ROUND_SECONDS };
 function t(key, vars) {
   const s = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
   return s.replace(/\{(\w+)\}/g, (m, k) => { const v = (vars && k in vars) ? vars[k] : VARS[k]; return v != null ? v : m; });
@@ -522,8 +520,7 @@ function cue(text) { const c = $('cue'); c.textContent = text; c.classList.remov
 
 function render() {
   $('coins').textContent = points;
-  $('fill').style.width = Math.min(100, points / MAX_POINTS * 100) + '%';
-  $('progress').textContent = `${points} / ${MAX_POINTS} ${t('pts')}`;
+  $('fill').style.width = (timeLeft / ROUND_SECONDS * 100) + '%';   // bar = time left
   $('timer').textContent = timeLeft;
   $('timer').classList.toggle('low', running && timeLeft <= 5);
 }
@@ -637,7 +634,7 @@ function press(side) {
   if (!running) return;
   const ok = side === target;
   let gain;
-  if (ok) { combo++; gain = stepFor(combo)[1]; points = Math.min(MAX_POINTS, points + gain); }
+  if (ok) { combo++; gain = stepFor(combo)[1]; points += gain; }
   else { gain = -Math.min(points, WRONG_PENALTY); points += gain; }
   const c = $('coin');
   c.classList.remove('pop', 'sad', 'happy', 'raise-l', 'raise-r'); void c.offsetWidth;
@@ -661,7 +658,6 @@ function press(side) {
   showCombo();
   haptic(ok); if (ok) Sound.hit(gain); else Sound.miss();
   render();
-  if (points >= MAX_POINTS) { endRound(); return; }
   if (ok) setTarget();
   else setTimeout(() => { if (running) setTarget(); }, 260);
 }
@@ -730,7 +726,7 @@ function renderBest() {
 function endRound() {
   if (!running) return;
   running = false; clearInterval(timerId); finishedAt = Date.now();
-  const won = points >= MAX_POINTS;
+  const won = points > 0 && points > (Number(store.get('sc.best')) || 0);   // new personal best
   Sound.stop(); Sound.end(points > 0);
   $('btnL').disabled = $('btnR').disabled = true;
   $('btnL').classList.remove('target', 'wrong'); $('btnR').classList.remove('target', 'wrong');

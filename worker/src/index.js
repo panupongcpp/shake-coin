@@ -1,13 +1,13 @@
 // Shogi Combo Rush backend — Cloudflare Worker + KV
 // Endpoints:
 //   POST /api/start        {deviceId}                       -> {sid}
-//   POST /api/finish       {sid, name, hits, misses, bestCombo, deviceId} -> {points, won, rank, best, speed} (or {ended:true} after the campaign)
+//   POST /api/finish       {sid, name, hits, misses, bestCombo, deviceId} -> {points, rank, best, speed} (or {ended:true} after the campaign)
 //   GET  /api/leaderboard                                    -> {top: [...]}
 //   GET  /api/verify?code=SC-XXXX-YYYY                       -> {valid, redeemed, coins, name}
 //   POST /api/redeem       {code}  header: x-admin-key       -> {ok}
 //
 // Keep these in sync with the values in index.html.
-const MAX_POINTS = 200;         // round ends at 200 pts
+const MAX_POINTS = 100000;      // no score cap; the real ceiling is maxPointsFor(hits)
 // No coins per round: prizes are given by final leaderboard rank (see PRIZES in index.html).
 // After the campaign ends the leaderboard is frozen (Bangkok time).
 const CAMPAIGN_END = Date.parse('2027-01-10T23:59:59+07:00');
@@ -108,7 +108,6 @@ async function finish(req, env) {
   // Play time: trust the client's own timer (excludes network latency) but never more than the server saw or the round length.
   const clientSecs = Number(b.secs);
   const secs = Math.round(Math.min(ROUND_SECONDS, clientSecs > 0 && clientSecs <= elapsed + 0.5 ? clientSecs : elapsed) * 10) / 10;
-  const won = points >= MAX_POINTS;
   const name = cleanName(b.name);
   const dev = sess.dev || cleanId(b.deviceId);
   const speed = Math.round((hits / Math.max(1, elapsed)) * 100) / 100;
@@ -129,7 +128,7 @@ async function finish(req, env) {
   const rank = top.findIndex(e => e.k === key) + 1;
 
   const mine = top.find(e => e.k === key);
-  return json({ points, won, rank: rank || null, best: mine ? mine.points : points, speed });
+  return json({ points, rank: rank || null, best: mine ? mine.points : points, speed });
 }
 
 // Loads the leaderboard; old entries (before best-per-player) are keyed by name and de-duplicated.
@@ -143,8 +142,10 @@ async function loadLb(env) {
   return out.sort(cmp);
 }
 
-const better = (a, b) => a.points > b.points || (a.points === b.points && a.secs < b.secs);
-const cmp = (a, z) => z.points - a.points || a.secs - z.secs || z.hits - a.hits;
+// Ranking: higher points first; on a tie, whoever reached that score first (earlier t) ranks higher.
+// A new run replaces the stored best only if it scores strictly more.
+const better = (a, b) => a.points > b.points;
+const cmp = (a, z) => z.points - a.points || (a.t || 0) - (z.t || 0);
 const pub = e => ({ name: e.name, points: e.points, secs: e.secs });
 
 async function leaderboard(url, env) {
